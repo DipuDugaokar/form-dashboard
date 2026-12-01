@@ -1,4 +1,3 @@
-
 require('dotenv').config();
 
 const express = require('express');
@@ -8,6 +7,7 @@ const rateLimit = require('express-rate-limit');
 const db = require('./config/db');
 const authRoutes = require('./routes/auth.routes');
 const formsRoutes = require('./routes/forms.routes');
+const publicRoutes = require('./routes/public.routes');
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error('JWT_SECRET must contain at least 32 characters.');
@@ -34,6 +34,9 @@ app.use('/api/auth', authRoutes);
 
 // Campaign APIs
 app.use('/api/forms', formsRoutes);
+
+// Public campaign APIs (no login required)
+app.use('/api/public', publicRoutes);
 
 // Database health check
 app.get('/api/health', async (req, res) => {
