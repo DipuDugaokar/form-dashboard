@@ -18,8 +18,14 @@ import {
 } from '@angular/router';
 
 import { ApiService } from '../core/api.service';
-import { FieldType, FormField, FormSummary } from '../core/models';
-import { AuthService, AuthUser } from '../core/auth.service';
+import {
+  FieldType,
+  FormField,
+  FormSummary,
+  SessionUser
+} from '../core/models';
+
+import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-admin-page',
@@ -138,11 +144,11 @@ import { AuthService, AuthUser } from '../core/auth.service';
         <div class="sidebar-bottom">
 
           <div class="user-avatar">
-            {{ user?.email?.charAt(0)?.toUpperCase() || 'U' }}
+            {{ user?.displayName?.charAt(0)?.toUpperCase() || 'U' }}
           </div>
 
           <div class="user-details">
-            <strong>{{ user?.email || 'User' }}</strong>
+            <strong>{{ user?.displayName || 'User' }}</strong>
             <small>{{ user?.role || 'Not logged in' }}</small>
           </div>
 
@@ -169,7 +175,7 @@ import { AuthService, AuthUser } from '../core/auth.service';
 
           <div class="topbar-right">
             <span class="session">
-              {{ user?.email || 'No active session' }}
+              {{ user?.displayName || 'No active session' }}
               <span *ngIf="user"> · {{ user.role }}</span>
             </span>
           </div>
@@ -265,7 +271,7 @@ import { AuthService, AuthUser } from '../core/auth.service';
                   [(ngModel)]="status"
                   (ngModelChange)="loadForms()">
 
-                  <option value="">All statuses</option>
+                  <option value="">All status</option>
                   <option value="draft">Draft</option>
                   <option value="published">Published</option>
                   <option value="archived">Archived</option>
@@ -605,91 +611,128 @@ import { AuthService, AuthUser } from '../core/auth.service';
             </section>
 
             <!-- PREVIEW PAGE -->
-            <section *ngSwitchCase="'preview'">
+<section *ngSwitchCase="'preview'">
 
-              <p class="eyebrow">PREVIEW</p>
+  <p class="eyebrow">PREVIEW</p>
 
-              <h1>Form preview</h1>
+  <h1>Form preview</h1>
 
-              <p class="muted">
-                Preview only — this page does not publish or submit data.
-              </p>
+  <p class="muted">
+    Preview only — you can test the fields here.
+    No data will be submitted.
+  </p>
 
-              <div class="public-card">
+  <div class="public-card">
 
-                <h2>
-                  {{ builderForm.value.heading || 'Book your test drive' }}
-                </h2>
+    <h2>
+      {{ builderForm.value.heading || 'Book your test drive' }}
+    </h2>
 
-                <p>{{ builderForm.value.body }}</p>
+    <p>{{ builderForm.value.body }}</p>
 
-                <div
-                  *ngFor="let f of fields"
-                  class="preview-field">
+    <div
+      *ngFor="let f of fields"
+      class="preview-field">
 
-                  <label>
-                    {{ f.label }}
-                    <b *ngIf="f.required">*</b>
-                  </label>
+      <label>
+        {{ f.label }}
+        <b *ngIf="f.required">*</b>
+      </label>
 
-                  <input
-                    *ngIf="['text','email','mobile','date'].includes(f.type)"
-                    [type]="f.type === 'mobile' ? 'tel' : f.type"
-                    [placeholder]="f.placeholder || ''"
-                    disabled>
+      <!-- TEXT, EMAIL, MOBILE, DATE -->
+      <input
+        *ngIf="['text','email','mobile','date'].includes(f.type)"
+        [type]="f.type === 'mobile' ? 'tel' : f.type"
+        [placeholder]="f.placeholder || ''">
 
-                  <select *ngIf="f.type === 'dropdown'" disabled>
-                    <option value="">Select an option</option>
-                    <option *ngFor="let option of f.options">
-                      {{ option.label }}
-                    </option>
-                  </select>
+      <!-- DROPDOWN -->
+      <select *ngIf="f.type === 'dropdown'">
 
-                  <div *ngIf="f.type === 'radio'">
-                    <label *ngFor="let option of f.options">
-                      <input type="radio" [name]="f.id" disabled>
-                      {{ option.label }}
-                    </label>
-                  </div>
+        <option value="">Select an option</option>
 
-                  <div *ngIf="f.type === 'checkbox'">
-                    <label *ngFor="let option of f.options">
-                      <input type="checkbox" disabled>
-                      {{ option.label }}
-                    </label>
-                  </div>
+        <option
+          *ngFor="let option of f.options"
+          [value]="option.value">
 
-                  <textarea
-                    *ngIf="f.type === 'textarea'"
-                    [placeholder]="f.placeholder || ''"
-                    disabled>
-                  </textarea>
+          {{ option.label }}
 
-                  <label
-                    class="consent"
-                    *ngIf="f.type === 'consent checkbox'">
+        </option>
 
-                    <input type="checkbox" disabled>
-                    {{ f.consentText || 'I agree to be contacted.' }}
+      </select>
 
-                  </label>
+      <!-- RADIO BUTTONS -->
+      <div *ngIf="f.type === 'radio'">
 
-                </div>
+        <label
+          *ngFor="let option of f.options"
+          class="choice-option">
 
-                <button class="primary" disabled>
-                  {{ builderForm.value.ctaText || 'Submit' }}
-                </button>
+          <input
+            type="radio"
+            [name]="'preview_' + f.id"
+            [value]="option.value">
 
-              </div>
+          {{ option.label }}
 
-              <button
-                type="button"
-                class="secondary"
-                (click)="routerBackToBuilder()">
-                Back to form builder
-              </button>
+        </label>
 
-            </section>
+      </div>
+
+      <!-- MULTIPLE CHECKBOXES -->
+      <div *ngIf="f.type === 'checkbox'">
+
+        <label
+          *ngFor="let option of f.options"
+          class="choice-option">
+
+          <input
+            type="checkbox"
+            [value]="option.value">
+
+          {{ option.label }}
+
+        </label>
+
+      </div>
+
+      <!-- TEXTAREA -->
+      <textarea
+        *ngIf="f.type === 'textarea'"
+        [placeholder]="f.placeholder || ''"
+        rows="3">
+      </textarea>
+
+      <!-- CONSENT -->
+      <label
+        class="consent"
+        *ngIf="f.type === 'consent checkbox'">
+
+        <input type="checkbox">
+
+        {{ f.consentText || 'I agree to be contacted.' }}
+
+      </label>
+
+    </div>
+
+    <!-- CTA BUTTON -->
+    <button class="primary" type="button" disabled>
+      {{ builderForm.value.ctaText || 'Submit' }}
+    </button>
+
+  </div>
+
+  <button
+    type="button"
+    class="secondary"
+    (click)="routerBackToBuilder()">
+
+    Back to form builder
+
+  </button>
+
+</section>
+
 
             <!-- PUBLIC CAMPAIGN FORM -->
             <section *ngSwitchCase="'public'">
@@ -711,10 +754,10 @@ import { AuthService, AuthUser } from '../core/auth.service';
                   [formGroup]="publicFormGroup"
                   (ngSubmit)="submitPublic()">
 
-                  <div
-                    *ngFor="let f of getPublicFields()"
-                    class="preview-field">
-
+                    <div
+                      *ngFor="let f of getPublicFields()"
+                      class="preview-field"
+                      [class.invalid-field]="isPublicFieldInvalid(f)">
                     <label>
                       {{ f.label }}
                       <b *ngIf="f.required">*</b>
@@ -800,13 +843,19 @@ import { AuthService, AuthUser } from '../core/auth.service';
                       {{ f.consentText || 'I agree to be contacted.' }}
 
                     </label>
+                    <!-- FIELD VALIDATION MESSAGE -->
+                      <p
+                        class="field-error"
+                        *ngIf="isPublicFieldInvalid(f)">
+                        {{ getPublicFieldError(f) }}
+                      </p>
 
                   </div>
 
                   <button
                     class="primary"
                     type="submit"
-                    [disabled]="publicFormGroup.invalid || busy">
+                    [disabled]="busy">
                     {{ publicForm?.definition?.ctaText || 'Submit' }}
                   </button>
 
@@ -886,7 +935,7 @@ export class AdminPageComponent implements OnInit {
   page = 'forms';
   formId = '';
 
-  user: AuthUser | null = null;
+  user: SessionUser | null = null;
 
   get isAdmin(): boolean {
     return this.auth.hasRole('Admin');
@@ -969,42 +1018,71 @@ export class AdminPageComponent implements OnInit {
 
   ngOnInit(): void {
 
-    this.page = this.route.snapshot.data['page'] || 'forms';
-    this.formId = this.route.snapshot.paramMap.get('formId') || '';
-    this.user = this.auth.getCurrentUser();
+  this.page = this.route.snapshot.data['page'] || 'forms';
+  this.formId = this.route.snapshot.paramMap.get('formId') || '';
 
-    if (this.page === 'login' && this.auth.isAuthenticated()) {
-      this.router.navigateByUrl('/admin/forms');
-      return;
-    }
+  // Verify an existing backend session on the login page.
+  if (this.page === 'login') {
 
-    if (this.page === 'forms') {
-      this.loadForms();
-    }
+    this.auth.checkSession().subscribe(user => {
 
-    if (this.page === 'builder' && this.formId) {
-  this.loadForm();
-}
+      this.user = user;
 
-// LOAD SAVED DRAFT IN PREVIEW
-if (this.page === 'preview' && this.formId) {
-  this.loadPreviewForm();
-}
+      if (user) {
+        this.router.navigateByUrl('/admin/forms');
+      }
 
-if (this.page === 'public') {
-  this.loadPublicForm();
-}
+    });
 
-    if (this.page === 'public' && !this.publicForm) {
-      this.buildPublicFormGroup(this.publicFields);
-    }
+    return;
+  }
+
+  // Protected routes are checked by authGuard.
+  this.user = this.auth.getCurrentUser();
+
+  if (this.page === 'forms') {
+    this.loadForms();
+  }
+
+  if (this.page === 'builder' && this.formId) {
+    this.loadForm();
+  }
+
+  if (this.page === 'preview' && this.formId) {
+    this.loadPreviewForm();
+  }
+
+  if (this.page === 'public') {
+    this.loadPublicForm();
+  }
+
+  if (this.page === 'public' && !this.publicForm) {
+    this.buildPublicFormGroup(this.publicFields);
+  }
+
   }
 
   // LOGOUT
+  
+  // LOGOUT
+logout(): void {
+  if (this.busy) return;
 
-  logout(): void {
-    this.auth.logout();
-  }
+  this.busy = true;
+
+  this.auth.logout().subscribe({
+    next: () => {
+      this.busy = false;
+      this.user = null;
+      this.router.navigateByUrl('/admin/login');
+    },
+    error: () => {
+      this.busy = false;
+      this.user = null;
+      this.router.navigateByUrl('/admin/login');
+    }
+  });
+}
 
   // LOCAL STORAGE HELPERS
 
@@ -1031,120 +1109,165 @@ if (this.page === 'public') {
 
   // LOAD CAMPAIGNS
 
-  loadForms(): void {
+  
+loadForms(): void {
+  this.busy = true;
+  this.error = '';
 
-    this.busy = true;
-    this.error = '';
+  this.api.forms(this.search, this.status).subscribe({
+    next: response => {
+      this.forms = response.forms.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        brand: item.brand,
+        market: item.market,
+        brandMarketSlug: item.brandMarketSlug ?? item.brand_market_slug ?? '',
+        campaignSlug: item.campaignSlug ?? item.campaign_slug,
+        status: item.status,
+        updatedAt: item.updatedAt ?? item.updated_at,
+        createdAt: item.createdAt ?? item.created_at,
+        draftVersion: item.draftVersion ?? item.draft_version,
+        publishedVersion: item.publishedVersion ?? item.published_version
+      }));
 
-    const savedForms = this.getStoredForms();
+      this.busy = false;
+    },
+    error: err => {
+      this.forms = [];
+      this.error = this.apiMessage(err);
+      this.busy = false;
+    }
+  });
+}
 
-    this.forms = savedForms.filter(form => {
-
-      const matchesSearch =
-        !this.search ||
-        form.name.toLowerCase().includes(this.search.toLowerCase()) ||
-        form.brand.toLowerCase().includes(this.search.toLowerCase()) ||
-        form.market.toLowerCase().includes(this.search.toLowerCase());
-
-      const matchesStatus =
-        !this.status || form.status === this.status;
-
-      return matchesSearch && matchesStatus;
-    });
-
-    this.busy = false;
-  }
 
   // LOAD EXISTING FORM FOR EDITING
 
-  loadForm(): void {
-
-    const savedForms = this.getStoredForms();
-
-    const form = savedForms.find(f => f.id === this.formId);
-
-    if (!form) {
-      this.error = 'Saved draft not found in local storage.';
-      return;
-    }
-
-    this.builderForm.patchValue({
-      name: form.name,
-      brand: form.brand,
-      market: form.market,
-      campaignSlug: form.campaignSlug,
-      heading: form.definition?.heading || '',
-      body: form.definition?.body || '',
-      ctaText: form.definition?.ctaText || '',
-      thankYouMessage: form.definition?.thankYouMessage || ''
-    });
-
-    this.fields = form.definition?.fields || this.fields;
-
-    this.error = '';
-    this.message = '';
-  }
-
-  // LOAD SAVED FORM FOR PREVIEW
-
-loadPreviewForm(): void {
-
-  const savedForms = this.getStoredForms();
-
-  const form = savedForms.find(
-    f => f.id === this.formId
-  );
-
-  if (!form) {
-    this.error = 'Saved draft not found in local storage.';
+  
+loadForm(): void {
+  if (!this.formId) {
+    this.error = 'Campaign ID is missing.';
     return;
   }
 
-  // Load campaign details
-  this.builderForm.patchValue({
-    name: form.name,
-    brand: form.brand,
-    market: form.market,
-    campaignSlug: form.campaignSlug,
-    heading: form.definition?.heading || '',
-    body: form.definition?.body || '',
-    ctaText: form.definition?.ctaText || '',
-    thankYouMessage: form.definition?.thankYouMessage || ''
-  });
-
-  // Load dynamically configured fields
-  this.fields = form.definition?.fields || [];
-
+  this.busy = true;
   this.error = '';
-  this.message = '';
+
+  this.api.form(this.formId).subscribe({
+    next: response => {
+      const item: any = response.form;
+
+      this.builderForm.patchValue({
+        name: item.name,
+        brand: item.brand,
+        market: item.market,
+        campaignSlug: item.campaignSlug ?? item.campaign_slug,
+        heading: item.definition?.heading || '',
+        body: item.definition?.body || '',
+        ctaText: item.definition?.ctaText || '',
+        thankYouMessage: item.definition?.thankYouMessage || ''
+      });
+
+      this.fields = item.definition?.fields || this.fields;
+
+      this.error = '';
+      this.message = '';
+      this.busy = false;
+    },
+    error: err => {
+      this.error = this.apiMessage(err);
+      this.busy = false;
+    }
+  });
 }
+
+  // LOAD SAVED FORM FOR PREVIEW
+
+
+loadPreviewForm(): void {
+  if (!this.formId) {
+    this.error = 'Campaign ID is missing.';
+    return;
+  }
+
+  this.busy = true;
+  this.error = '';
+
+  this.api.form(this.formId).subscribe({
+    next: response => {
+      const form = response.form;
+
+      this.builderForm.patchValue({
+        name: form.name,
+        brand: form.brand,
+        market: form.market,
+        campaignSlug: form.campaignSlug,
+        heading: form.definition?.heading || '',
+        body: form.definition?.body || '',
+        ctaText: form.definition?.ctaText || '',
+        thankYouMessage: form.definition?.thankYouMessage || ''
+      });
+
+      this.fields = form.definition?.fields || [];
+
+      this.error = '';
+      this.message = '';
+      this.busy = false;
+    },
+
+    error: err => {
+      this.error = this.apiMessage(err);
+      this.busy = false;
+    }
+  });
+}
+
 
   // LOGIN
 
-  login(): void {
+// LOGIN USING NODE.JS BACKEND
 
-    if (this.loginForm.invalid) return;
+login(): void {
 
-    this.busy = true;
-    this.error = '';
+  if (this.loginForm.invalid || this.busy) {
+    this.loginForm.markAllAsTouched();
+    return;
+  }
 
-    const { email, password } = this.loginForm.getRawValue();
+  this.busy = true;
+  this.error = '';
 
-    const success = this.auth.login(
-      email || '',
-      password || ''
-    );
+  const { email, password } = this.loginForm.getRawValue();
 
-    this.busy = false;
+  this.auth.login(
+    email || '',
+    password || ''
+  ).subscribe({
 
-    if (!success) {
-      this.error = 'Invalid email address or password.';
-      return;
+    next: (user) => {
+
+      this.busy = false;
+      this.user = user;
+
+      this.loginForm.reset();
+
+      this.router.navigateByUrl('/admin/forms');
+
+    },
+
+    error: (err) => {
+
+      this.busy = false;
+
+      this.error =
+        err?.error?.message ||
+        'Invalid email or password. Please try again.';
+
     }
 
-    this.user = this.auth.getCurrentUser();
-    this.router.navigateByUrl('/admin/forms');
-  }
+  });
+
+}
 
   // ADD FIELD
 
@@ -1265,128 +1388,119 @@ loadPreviewForm(): void {
 
   // SAVE FORM LOCALLY
 
-  saveForm(): void {
-
-    if (this.builderForm.invalid) return;
-
-    const v = this.builderForm.getRawValue();
-
-    const savedForms = this.getStoredForms();
-
-    const existingForm = savedForms.find(
-      form => form.id === this.formId
-    );
-
-    const now = new Date().toISOString();
-
-    const formData = {
-      id: this.formId || `form_${Date.now()}`,
-      name: v.name!,
-      brand: v.brand!,
-      market: v.market!,
-      campaignSlug: v.campaignSlug!,
-      status: existingForm?.status || 'draft',
-      createdAt: (existingForm as any)?.createdAt || now,
-      updatedAt: now,
-      definition: {
-        heading: v.heading!,
-        body: v.body || '',
-        ctaText: v.ctaText!,
-        thankYouMessage: v.thankYouMessage || '',
-        fields: this.fields
-      }
-    } as unknown as FormSummary;
-
-    const updatedForms = this.formId
-      ? savedForms.map(form =>
-          form.id === this.formId ? formData : form
-        )
-      : [...savedForms, formData];
-
-    try {
-      this.saveStoredForms(updatedForms);
-
-      this.formId = formData.id;
-      this.forms = updatedForms;
-
-      this.error = '';
-      this.message = 'Draft saved successfully on this device!';
-
-    } catch {
-
-      this.error = 'Could not save the draft. Check your browser storage.';
-
-    }
+  
+saveForm(onSaved?: () => void): void {
+  if (this.builderForm.invalid) {
+    this.builderForm.markAllAsTouched();
+    this.error = 'Please complete all required fields.';
+    return;
   }
+
+  const v = this.builderForm.getRawValue();
+
+  const makeSlug = (value: string): string =>
+    value.toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  const payload = {
+    name: v.name!,
+    brand: v.brand!,
+    market: v.market!,
+    brandMarketSlug: `${makeSlug(v.brand!)}-${makeSlug(v.market!)}`,
+    campaignSlug: makeSlug(v.campaignSlug!),
+    definition: {
+      heading: v.heading!,
+      body: v.body || '',
+      ctaText: v.ctaText!,
+      thankYouMessage: v.thankYouMessage || '',
+      fields: this.fields
+    }
+  };
+
+  this.busy = true;
+  this.error = '';
+  this.message = '';
+
+  const request = this.formId
+    ? this.api.updateForm(this.formId, payload)
+    : this.api.createForm(payload);
+
+  request.subscribe({
+    next: response => {
+      this.formId = response.formId;
+      this.message = 'Draft saved successfully to the database.';
+      this.error = '';
+      this.busy = false;
+
+      this.loadForms();
+      onSaved?.();
+    },
+    error: err => {
+      this.error = this.apiMessage(err);
+      this.busy = false;
+    }
+  });
+}
 
   // PUBLISH FORM LOCALLY
 
-  publish(): void {
-
-    if (!this.isAdmin) {
-      this.error = 'Only Admin users can publish campaigns.';
-      return;
-    }
-
-    if (!this.formId) {
-      this.error = 'Please save the draft before publishing.';
-      return;
-    }
-
-    const savedForms = this.getStoredForms();
-
-    const updatedForms = savedForms.map(form =>
-      form.id === this.formId
-        ? {
-            ...form,
-            status: 'published',
-            updatedAt: new Date().toISOString()
-          } as FormSummary
-        : form
-    );
-
-    try {
-
-      this.saveStoredForms(updatedForms);
-
-      this.forms = updatedForms;
-      this.error = '';
-      this.message = 'Campaign marked as published locally.';
-
-    } catch {
-
-      this.error = 'Could not update the campaign status.';
-
-    }
+  
+publish(): void {
+  if (!this.isAdmin) {
+    this.error = 'Only Admin users can publish campaigns.';
+    return;
   }
 
-  // PREVIEW
+  if (!this.formId) {
+    this.error = 'Please save the draft before publishing.';
+    return;
+  }
+
+  this.busy = true;
+  this.error = '';
+  this.message = '';
+
+  this.api.publishForm(this.formId).subscribe({
+    next: response => {
+      this.message = response.message || 'Campaign published successfully.';
+      this.error = '';
+      this.busy = false;
+
+      this.loadForms();
+    },
+    error: err => {
+      this.error = this.apiMessage(err);
+      this.busy = false;
+    }
+  });
+}
 
  // PREVIEW
 
-preview(): void {
 
-  // Validate builder form
+preview(): void {
   if (this.builderForm.invalid) {
     this.builderForm.markAllAsTouched();
     this.error = 'Please complete all required campaign details before previewing.';
     return;
   }
 
-  // Save the latest changes before opening preview
   this.error = '';
-  this.saveForm();
 
-  // Stop if saving failed
-  if (this.error || !this.formId) {
-    return;
-  }
+  this.saveForm(() => {
+    if (!this.formId) {
+      this.error = 'Unable to load campaign preview.';
+      return;
+    }
 
-  // Navigate to preview
-  this.router.navigateByUrl(
-    `/admin/forms/${this.formId}/preview`
-  );
+    this.router.navigateByUrl(
+      `/admin/forms/${this.formId}/preview`
+    );
+  });
 }
+
 
   routerBackToBuilder(): void {
 
@@ -1479,38 +1593,77 @@ preview(): void {
       : { required: true };
   }
 
+  // CHECK WHETHER A PUBLIC FORM FIELD IS INVALID
+isPublicFieldInvalid(field: FormField): boolean {
+  const control = this.publicFormGroup.get(field.id);
+
+  return !!(
+    control &&
+    control.invalid &&
+    (control.touched || control.dirty)
+  );
+}
+
+// GET THE APPROPRIATE VALIDATION MESSAGE
+getPublicFieldError(field: FormField): string {
+  const control = this.publicFormGroup.get(field.id);
+
+  if (!control || !control.errors) {
+    return '';
+  }
+
+  if (control.errors['required'] || control.errors['requiredTrue']) {
+    if (field.type === 'consent checkbox') {
+      return 'Please accept the consent to continue.';
+    }
+
+    if (field.type === 'checkbox') {
+      return 'Please select at least one option.';
+    }
+
+    return `${field.label} is required.`;
+  }
+
+  if (control.errors['email']) {
+    return 'Please enter a valid email address.';
+  }
+
+  if (control.errors['pattern'] && field.type === 'mobile') {
+    return 'Please enter a valid mobile number.';
+  }
+
+  return 'Please enter a valid value.';
+  }
+
   // LOAD PUBLIC FORM FROM BACKEND
 
-  loadPublicForm(): void {
+  
+loadPublicForm(): void {
+  const p = this.route.snapshot.paramMap;
 
-    const p = this.route.snapshot.paramMap;
+  this.api.publicForm(
+    p.get('brandMarketSlug') || '',
+    p.get('campaignSlug') || ''
+  ).subscribe({
 
-    this.api.publicForm(
-      p.get('brandMarketSlug') || '',
-      p.get('campaignSlug') || ''
-    ).subscribe({
+    next: response => {
+      this.publicForm = response.form;
 
-      next: f => {
+      this.buildPublicFormGroup(
+        response.form.definition?.fields || this.publicFields
+      );
 
-        this.publicForm = f;
+      this.error = '';
+    },
 
-        this.buildPublicFormGroup(
-          f.definition?.fields || this.publicFields
-        );
+    error: err => {
+      this.buildPublicFormGroup(this.publicFields);
+      this.error = this.apiMessage(err);
+    }
 
-        this.error = '';
+  });
+}
 
-      },
-
-      error: err => {
-
-        this.buildPublicFormGroup(this.publicFields);
-        this.error = this.apiMessage(err);
-
-      }
-
-    });
-  }
 
   // SUBMIT PUBLIC FORM
 

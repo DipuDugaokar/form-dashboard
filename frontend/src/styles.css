@@ -595,3 +595,22 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
     padding: 20px;
   }
 }
+/* PUBLIC FORM FIELD VALIDATION */
+
+.field-error {
+  color: #d93025;
+  font-size: 13px;
+  margin-top: 6px;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.invalid-field input:not([type="checkbox"]):not([type="radio"]),
+.invalid-field select,
+.invalid-field textarea {
+  border: 1px solid #d93025 !important;
+}
+
+.invalid-field {
+  margin-bottom: 18px;
+}

@@ -1,95 +1,63 @@
 
-import { Injectable } from '@angular/core';
-import { Router } from '@angular/router';
+import { Injectable, inject } from '@angular/core';
+import { Observable, of, throwError } from 'rxjs';
+import { catchError, finalize, map, tap } from 'rxjs/operators';
 
-export type UserRole = 'Admin' | 'Editor';
-
-export interface AuthUser {
-  email: string;
-  role: UserRole;
-}
+import { ApiService } from './api.service';
+import { SessionUser, UserRole } from './models';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly storageKey = 'formflow_user';
 
-  // Temporary accounts for local development only.
-  private readonly demoAccounts = [
-    {
-      email: 'admin@formflow.local',
-      password: 'Admin@123',
-      role: 'Admin' as UserRole
-    },
-    {
-      email: 'editor@formflow.local',
-      password: 'Editor@123',
-      role: 'Editor' as UserRole
-    }
-  ];
+  private readonly api = inject(ApiService);
 
-  constructor(private router: Router) {}
+  private currentUser: SessionUser | null = null;
 
-  login(email: string, password: string): boolean {
-    const account = this.demoAccounts.find(
-      user =>
-        user.email.toLowerCase() === email.trim().toLowerCase() &&
-        user.password === password
+  // Authenticate using the Node.js backend.
+  login(email: string, password: string): Observable<SessionUser> {
+
+    return this.api.login(email, password).pipe(
+      map(response => response.user),
+      tap(user => {
+        this.currentUser = user;
+      })
     );
+  }
 
-    if (!account) {
-      return false;
-    }
+  // Verify the existing backend session.
+  checkSession(): Observable<SessionUser | null> {
 
-    const user: AuthUser = {
-      email: account.email,
-      role: account.role
-    };
-
-    sessionStorage.setItem(
-      this.storageKey,
-      JSON.stringify(user)
+    return this.api.session().pipe(
+      map(response => {
+        this.currentUser = response.user;
+        return response.user;
+      }),
+      catchError(() => {
+        this.currentUser = null;
+        return of(null);
+      })
     );
-
-    return true;
   }
 
-  getCurrentUser(): AuthUser | null {
-    const storedUser = sessionStorage.getItem(this.storageKey);
-
-    if (!storedUser) {
-      return null;
-    }
-
-    try {
-      const user = JSON.parse(storedUser) as AuthUser;
-
-      if (
-        !user.email ||
-        !['Admin', 'Editor'].includes(user.role)
-      ) {
-        sessionStorage.removeItem(this.storageKey);
-        return null;
-      }
-
-      return user;
-    } catch {
-      sessionStorage.removeItem(this.storageKey);
-      return null;
-    }
+  // Get the current authenticated user.
+  getCurrentUser(): SessionUser | null {
+    return this.currentUser;
   }
 
-  isAuthenticated(): boolean {
-    return this.getCurrentUser() !== null;
-  }
-
+  // Check the user's role.
   hasRole(role: UserRole): boolean {
-    return this.getCurrentUser()?.role === role;
+    return this.currentUser?.role === role;
   }
 
-  logout(): void {
-    sessionStorage.removeItem(this.storageKey);
-    this.router.navigate(['/admin/login']);
+  // Logout using the backend.
+  logout(): Observable<void> {
+
+    return this.api.logout().pipe(
+      finalize(() => {
+        this.currentUser = null;
+      })
+    );
   }
 }
