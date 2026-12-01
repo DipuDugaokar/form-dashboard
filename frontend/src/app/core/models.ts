@@ -98,6 +98,8 @@ export interface SubmissionsResponse {
     answers: Record<string, unknown>;
     utm?: Record<string, string> | null;
     createdAt: string;
+    campaignName?: string;
+    definition?: FormDefinition;
   }>;
 }
 

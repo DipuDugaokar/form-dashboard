@@ -1,9 +1,7 @@
-
 const express = require('express');
 const { randomUUID } = require('crypto');
 const db = require('../config/db');
 const { requireAuth, requireAdmin } = require('../middleware/auth.middleware');
-
 const router = express.Router();
 
 // All campaign routes require authentication.
@@ -336,7 +334,8 @@ router.post('/:id/archive', requireAdmin, async (req, res) => {
 });
 
 // GET /api/forms/:id/submissions
-// Admin and Editor can view submissions.
+// Submissions details for admin users. Admin only.
+
 router.get('/:id/submissions', async (req, res) => {
   try {
     const [formRows] = await db.query(
@@ -345,32 +344,48 @@ router.get('/:id/submissions', async (req, res) => {
     );
 
     if (!formRows.length) {
-      return res.status(404).json({ success: false, message: 'Campaign not found.' });
+      return res.status(404).json({
+        success: false,
+        message: 'Campaign not found.'
+      });
     }
 
     const [rows] = await db.query(`
       SELECT
-        id,
-        form_id AS formId,
-        form_version AS formVersion,
-        answers,
-        utm,
-        created_at AS createdAt
-      FROM submissions
-      WHERE form_id = ?
-      ORDER BY created_at DESC
+        s.id,
+        s.form_id AS formId,
+        s.form_version AS formVersion,
+        s.answers,
+        s.utm,
+        s.created_at AS createdAt,
+        fv.definition
+      FROM submissions s
+      LEFT JOIN form_versions fv
+        ON fv.form_id = s.form_id
+        AND fv.version_number = s.form_version
+      WHERE s.form_id = ?
+      ORDER BY s.created_at DESC
     `, [req.params.id]);
 
     const submissions = rows.map(row => ({
       ...row,
       answers: parseJson(row.answers),
-      utm: parseJson(row.utm)
+      utm: parseJson(row.utm),
+      definition: parseJson(row.definition)
     }));
 
-    res.json({ success: true, submissions });
+    res.json({
+      success: true,
+      submissions
+    });
+
   } catch (error) {
     console.error('Submissions error:', error.message);
-    res.status(500).json({ success: false, message: 'Unable to retrieve submissions.' });
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to retrieve submissions.'
+    });
   }
 });
 

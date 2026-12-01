@@ -22,10 +22,13 @@ import {
   FieldType,
   FormField,
   FormSummary,
-  SessionUser
+  SessionUser,
+  FormDefinition,
+  SubmissionsResponse
 } from '../core/models';
 
 import { AuthService } from '../core/auth.service';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-admin-page',
@@ -39,11 +42,111 @@ import { AuthService } from '../core/auth.service';
   ],
   template: `
 
+<ng-container *ngIf="page === 'public'; else nonPublicPage">
+
+  <!-- Standalone public campaign page -->
+  <div class="public-page-shell">
+
+    <div class="public-card" *ngIf="publicForm">
+
+      <p class="eyebrow">CAMPAIGN FORM</p>
+
+      <h1>
+        {{ publicForm?.definition?.heading || 'Book your test drive' }}
+      </h1>
+
+      <p>
+        {{ publicForm?.definition?.body || 'Complete the form and our team will contact you.' }}
+      </p>
+
+      <form [formGroup]="publicFormGroup" (ngSubmit)="submitPublic()">
+
+        <div
+          *ngFor="let f of getPublicFields()"
+          class="preview-field"
+          [class.invalid-field]="isPublicFieldInvalid(f)">
+
+          <label>
+            {{ f.label }}
+            <b *ngIf="f.required">*</b>
+          </label>
+
+          <input
+            *ngIf="['text','email','mobile','date'].includes(f.type)"
+            [type]="f.type === 'mobile' ? 'tel' : f.type"
+            [placeholder]="f.placeholder || ''"
+            [formControlName]="f.id">
+
+          <select *ngIf="f.type === 'dropdown'" [formControlName]="f.id">
+            <option value="">Select an option</option>
+            <option *ngFor="let option of f.options" [value]="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+
+          <div *ngIf="f.type === 'radio'">
+            <label *ngFor="let option of f.options" class="choice-option">
+              <input
+                type="radio"
+                [name]="f.id"
+                [formControlName]="f.id"
+                [value]="option.value">
+              {{ option.label }}
+            </label>
+          </div>
+
+          <div *ngIf="f.type === 'checkbox'" [formGroupName]="f.id">
+            <label *ngFor="let option of f.options" class="choice-option">
+              <input type="checkbox" [formControlName]="option.value">
+              {{ option.label }}
+            </label>
+          </div>
+
+          <textarea
+            *ngIf="f.type === 'textarea'"
+            [placeholder]="f.placeholder || ''"
+            [formControlName]="f.id"
+            rows="3"></textarea>
+
+          <label class="consent" *ngIf="f.type === 'consent checkbox'">
+            <input type="checkbox" [formControlName]="f.id">
+            {{ f.consentText || 'I agree to be contacted.' }}
+          </label>
+
+          <p class="field-error" *ngIf="isPublicFieldInvalid(f)">
+            {{ getPublicFieldError(f) }}
+          </p>
+
+        </div>
+
+        <button class="primary" type="submit" [disabled]="busy">
+          {{ publicForm?.definition?.ctaText || 'Submit' }}
+        </button>
+
+      </form>
+
+      <p class="error" *ngIf="error">{{ error }}</p>
+      <p class="success" *ngIf="message">{{ message }}</p>
+
+    </div>
+
+    <p *ngIf="!publicForm && !error">Loading campaign...</p>
+    <p class="error" *ngIf="!publicForm && error">{{ error }}</p>
+
+  </div>
+
+</ng-container>
+
+<ng-template #nonPublicPage>
+
   <ng-container *ngIf="page === 'login'; else dashboardShell">
 
+    <!-- LOGIN PAGE -->
     <section class="narrow login-page">
+
       <p class="eyebrow">FORMFLOW ADMIN</p>
       <h1>Welcome back</h1>
+
       <p class="muted">
         Sign in to manage your campaigns and forms.
       </p>
@@ -81,9 +184,12 @@ import { AuthService } from '../core/auth.service';
       </form>
 
       <p class="error" *ngIf="error">{{ error }}</p>
+
     </section>
 
   </ng-container>
+
+</ng-template>
 
   <ng-template #dashboardShell>
 
@@ -185,8 +291,8 @@ import { AuthService } from '../core/auth.service';
         <main class="container">
 
           <div class="notice">
-            <strong>Local draft storage enabled</strong>
-            — Campaign drafts are saved in this browser and remain available after refreshing the page.
+            <strong>Database storage enabled</strong>
+            — Campaign drafts are saved securely in the backend database.
           </div>
 
           <ng-container [ngSwitch]="page">
@@ -733,141 +839,6 @@ import { AuthService } from '../core/auth.service';
 
 </section>
 
-
-            <!-- PUBLIC CAMPAIGN FORM -->
-            <section *ngSwitchCase="'public'">
-
-              <div class="public-card">
-
-                <p class="eyebrow">CAMPAIGN FORM</p>
-
-                <h1>
-                  {{ publicForm?.definition?.heading || 'Book your test drive' }}
-                </h1>
-
-                <p>
-                  {{ publicForm?.definition?.body ||
-                     'Complete the form and our team will contact you.' }}
-                </p>
-
-                <form
-                  [formGroup]="publicFormGroup"
-                  (ngSubmit)="submitPublic()">
-
-                    <div
-                      *ngFor="let f of getPublicFields()"
-                      class="preview-field"
-                      [class.invalid-field]="isPublicFieldInvalid(f)">
-                    <label>
-                      {{ f.label }}
-                      <b *ngIf="f.required">*</b>
-                    </label>
-
-                    <!-- TEXT, EMAIL, MOBILE, DATE -->
-                    <input
-                      *ngIf="['text','email','mobile','date'].includes(f.type)"
-                      [type]="f.type === 'mobile' ? 'tel' : f.type"
-                      [placeholder]="f.placeholder || ''"
-                      [formControlName]="f.id">
-
-                    <!-- DROPDOWN -->
-                    <select
-                      *ngIf="f.type === 'dropdown'"
-                      [formControlName]="f.id">
-
-                      <option value="">Select an option</option>
-
-                      <option
-                        *ngFor="let option of f.options"
-                        [value]="option.value">
-                        {{ option.label }}
-                      </option>
-
-                    </select>
-
-                    <!-- RADIO BUTTONS -->
-                    <div *ngIf="f.type === 'radio'">
-
-                      <label
-                        *ngFor="let option of f.options"
-                        class="choice-option">
-
-                        <input
-                          type="radio"
-                          [name]="f.id"
-                          [formControlName]="f.id"
-                          [value]="option.value">
-
-                        {{ option.label }}
-
-                      </label>
-
-                    </div>
-
-                    <!-- MULTIPLE CHECKBOXES -->
-                    <div
-                      *ngIf="f.type === 'checkbox'"
-                      [formGroupName]="f.id">
-
-                      <label
-                        *ngFor="let option of f.options"
-                        class="choice-option">
-
-                        <input
-                          type="checkbox"
-                          [formControlName]="option.value">
-
-                        {{ option.label }}
-
-                      </label>
-
-                    </div>
-
-                    <!-- TEXTAREA -->
-                    <textarea
-                      *ngIf="f.type === 'textarea'"
-                      [placeholder]="f.placeholder || ''"
-                      [formControlName]="f.id"
-                      rows="3">
-                    </textarea>
-
-                    <!-- CONSENT -->
-                    <label
-                      class="consent"
-                      *ngIf="f.type === 'consent checkbox'">
-
-                      <input
-                        type="checkbox"
-                        [formControlName]="f.id">
-
-                      {{ f.consentText || 'I agree to be contacted.' }}
-
-                    </label>
-                    <!-- FIELD VALIDATION MESSAGE -->
-                      <p
-                        class="field-error"
-                        *ngIf="isPublicFieldInvalid(f)">
-                        {{ getPublicFieldError(f) }}
-                      </p>
-
-                  </div>
-
-                  <button
-                    class="primary"
-                    type="submit"
-                    [disabled]="busy">
-                    {{ publicForm?.definition?.ctaText || 'Submit' }}
-                  </button>
-
-                </form>
-
-                <p class="error" *ngIf="error">{{ error }}</p>
-                <p class="success" *ngIf="message">{{ message }}</p>
-
-              </div>
-
-            </section>
-
             <!-- ANALYTICS PAGE -->
             <section *ngSwitchCase="'analytics'">
 
@@ -892,24 +863,260 @@ import { AuthService } from '../core/auth.service';
             <!-- SUBMISSIONS PAGE -->
             <section *ngSwitchCase="'submissions'">
 
-              <p class="eyebrow">LEAD MANAGEMENT</p>
-              <h1>Submissions</h1>
+  <p class="eyebrow">LEAD MANAGEMENT</p>
+  <h1>Submissions</h1>
 
-              <div class="panel">
-                <p>
-                  Admin-only submissions require a backend session
-                  and authorized submissions API.
-                </p>
+  <p class="muted">
+    View all responses received from your campaign forms.
+  </p>
 
-                <p class="muted">
-                  No sample leads or persisted submissions are fabricated.
-                </p>
-              </div>
+  <!-- Total submissions -->
+    <!-- SUBMISSION SEARCH AND FILTERS -->
+  <div class="panel submissions-toolbar">
 
-              <p class="error" *ngIf="error">{{ error }}</p>
+    <input
+      type="text"
+      placeholder="Search name, email or mobile..."
+      aria-label="Search submissions"
+      [(ngModel)]="submissionSearch">
 
-            </section>
+    <select
+      aria-label="Filter submissions by campaign"
+      [(ngModel)]="selectedCampaign">
 
+      <option value="">All campaigns</option>
+
+      <option
+        *ngFor="let campaign of submissionCampaigns"
+        [value]="campaign.id">
+        {{ campaign.name }}
+      </option>
+
+    </select>
+
+        <label>
+      From date
+      <input
+        type="date"
+        aria-label="Filter from date"
+        [(ngModel)]="submissionStartDate"
+        [max]="submissionEndDate || null">
+    </label>
+
+    <label>
+      To date
+      <input
+        type="date"
+        aria-label="Filter to date"
+        [(ngModel)]="submissionEndDate"
+        [min]="submissionStartDate || null">
+    </label>
+
+    <button
+      type="button"
+      class="secondary"
+      (click)="
+      submissionSearch = '';
+      selectedCampaign = '';
+      submissionStartDate = '';
+      submissionEndDate = ''
+      ">
+      Clear filters
+    </button>
+
+    <button
+      type="button"
+      class="secondary"
+      (click)="exportSubmissionsCsv()"
+      [disabled]="!filteredSubmissions.length">
+      ↓ Export CSV
+    </button>
+
+  </div>
+
+  <p class="muted">
+    Showing {{ filteredSubmissions.length }} of {{ submissions.length }} submissions.
+  </p>
+  <div class="panel">
+    <p class="muted">Total submissions</p>
+    <h2>{{ submissions.length }}</h2>
+  </div>
+
+  <!-- Loading -->
+  <div class="panel" *ngIf="submissionsBusy">
+    <p>Loading submissions...</p>
+  </div>
+
+  <!-- Empty state -->
+  <div
+    class="panel"
+    *ngIf="!submissionsBusy && submissions.length === 0 && !error"
+  >
+    <p>No submissions found.</p>
+  </div>
+
+  <!-- Submissions table -->
+  <div
+    class="panel"
+    *ngIf="!submissionsBusy && filteredSubmissions.length > 0"
+  >
+
+    <div class="table-responsive">
+
+      <table class="submissions-table">
+
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th>Submitted date and time</th>
+            <th>Version</th>
+            <th>Submission details</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let item of filteredSubmissions">
+
+            <td>
+              <strong>{{ item.campaignName }}</strong>
+            </td>
+
+            <td>
+              {{ item.createdAt | date:'medium' }}
+            </td>
+
+            <td>
+              Version {{ item.formVersion }}
+            </td>
+
+            <td>
+              <button
+                type="button"
+                class="secondary"
+                (click)="viewSubmission(item)">
+                View Details
+              </button>
+
+              <small class="muted" style="display: block; margin-top: 8px;">
+                ID: {{ item.id }}
+              </small>
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+    <div
+      class="empty"
+      *ngIf="filteredSubmissions.length === 0 && submissions.length > 0">
+
+      No submissions match your search or campaign filter.
+
+    </div>
+
+  </div>
+
+  
+<!-- INDIVIDUAL SUBMISSION DETAILS POPUP -->
+<div
+  class="submission-modal-overlay"
+  *ngIf="selectedSubmission as item"
+  (click)="closeSubmissionDetails()">
+
+  <div
+    class="submission-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="submission-modal-title"
+    (click)="$event.stopPropagation()">
+
+    <div class="details-header">
+      <div>
+        <p class="eyebrow">LEAD MANAGEMENT</p>
+        <h2 id="submission-modal-title">Submission Details</h2>
+        <p class="muted">{{ item.campaignName }}</p>
+      </div>
+
+      <button
+        type="button"
+        class="modal-close"
+        aria-label="Close submission details"
+        (click)="closeSubmissionDetails()">
+        &times;
+      </button>
+    </div>
+
+    <div class="details-meta">
+
+      <div>
+        <small class="muted">Submission ID</small>
+        <p>{{ item.id }}</p>
+      </div>
+
+      <div>
+        <small class="muted">Campaign</small>
+        <p>{{ item.campaignName }}</p>
+      </div>
+
+      <div>
+        <small class="muted">Submitted date</small>
+        <p>{{ item.createdAt | date:'medium' }}</p>
+      </div>
+
+      <div>
+        <small class="muted">Form version</small>
+        <p>Version {{ item.formVersion }}</p>
+      </div>
+
+    </div>
+
+    <h3>Submitted Answers</h3>
+
+    <div
+      class="detail-answer"
+      *ngFor="let answer of getSubmissionAnswerEntries(item)">
+
+      <div class="muted">{{ answer.label }}</div>
+      <strong>{{ answer.value || '—' }}</strong>
+
+    </div>
+
+    <div *ngIf="!getSubmissionAnswerEntries(item).length">
+      <p class="muted">No answers available.</p>
+    </div>
+
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="secondary"
+        (click)="closeSubmissionDetails()">
+        Close
+      </button>
+    </div>
+
+  </div>
+</div>
+
+  <!-- NO RESULTS MESSAGE -->
+  <div
+    class="panel empty"
+    *ngIf="
+      !submissionsBusy &&
+      submissions.length > 0 &&
+      filteredSubmissions.length === 0
+    ">
+
+    No submissions match your search or campaign filter.
+
+  </div>
+
+  <p class="error" *ngIf="error">{{ error }}</p>
+
+</section>
           </ng-container>
 
         </main>
@@ -942,10 +1149,36 @@ export class AdminPageComponent implements OnInit {
   }
 
   forms: FormSummary[] = [];
+  submissions: Array<{
+    id: string;
+    formId: string;
+    formVersion: number;
+    answers: Record<string, unknown>;
+    utm?: Record<string, string> | null;
+    createdAt: string;
+    campaignName: string;
+    definition?: FormDefinition;
+  }> = [];
+
+  submissionsBusy = false;
+    submissionCampaigns: Array<{
+    id: string;
+    name: string;
+  }> = [];
   publicForm?: FormSummary;
 
+  // INDIVIDUAL SUBMISSION DETAILS
+  selectedSubmission: any = null;
+
+  // CAMPAIGN DASHBOARD SEARCH
   search = '';
   status = '';
+
+   // SUBMISSIONS FILTERS
+  submissionSearch = '';
+  selectedCampaign = '';
+  submissionStartDate = '';
+  submissionEndDate = '';
 
   busy = false;
   error = '';
@@ -1016,55 +1249,243 @@ export class AdminPageComponent implements OnInit {
 
   publicFormGroup: FormGroup = this.fb.group({});
 
+
   ngOnInit(): void {
 
-  this.page = this.route.snapshot.data['page'] || 'forms';
-  this.formId = this.route.snapshot.paramMap.get('formId') || '';
+    this.page = this.route.snapshot.data['page'] || 'forms';
+    this.formId = this.route.snapshot.paramMap.get('formId') || '';
 
-  // Verify an existing backend session on the login page.
-  if (this.page === 'login') {
+    // Verify an existing backend session on the login page.
+    if (this.page === 'login') {
 
-    this.auth.checkSession().subscribe(user => {
+      this.auth.checkSession().subscribe(user => {
 
-      this.user = user;
+        this.user = user;
 
-      if (user) {
-        this.router.navigateByUrl('/admin/forms');
+        if (user) {
+          this.router.navigateByUrl('/admin/forms');
+        }
+
+      });
+
+      return;
+    }
+
+    // Protected routes are checked by authGuard.
+    this.user = this.auth.getCurrentUser();
+
+    if (this.page === 'forms') {
+      this.loadForms();
+    }
+
+    if (this.page === 'submissions') {
+      this.loadSubmissions();
+    }
+
+    if (this.page === 'builder' && this.formId) {
+      this.loadForm();
+    }
+
+    if (this.page === 'preview' && this.formId) {
+      this.loadPreviewForm();
+    }
+
+    if (this.page === 'public') {
+      this.loadPublicForm();
+    }
+
+    if (this.page === 'public' && !this.publicForm) {
+      this.buildPublicFormGroup(this.publicFields);
+    }
+
+  }
+
+  // GET SUBMISSION FIELD LABEL
+  getSubmissionFieldLabel(
+    submission: {
+      definition?: FormDefinition;
+    },
+    fieldId: string
+  ): string {
+
+    const field = submission.definition?.fields?.find(
+      item => item.id === fieldId
+    );
+
+    return field?.label || fieldId;
+  }
+
+  // OPEN INDIVIDUAL SUBMISSION
+  viewSubmission(item: any): void {
+    this.selectedSubmission = item;
+  }
+
+  // CLOSE INDIVIDUAL SUBMISSION
+  closeSubmissionDetails(): void {
+    this.selectedSubmission = null;
+  }
+
+  // FORMAT SUBMISSION ANSWERS FOR DETAILS VIEW
+  getSubmissionAnswerEntries(item: any) {
+    return Object.entries(item.answers || {}).map(([fieldId, value]) => {
+
+      let displayValue = '';
+
+      if (Array.isArray(value)) {
+        displayValue = value.join(', ');
+      } else if (value && typeof value === 'object') {
+        displayValue = JSON.stringify(value);
+      } else if (typeof value === 'boolean') {
+        displayValue = value ? 'Yes' : 'No';
+      } else {
+        displayValue = String(value ?? '');
       }
 
+      return {
+        fieldId,
+        label: this.getSubmissionFieldLabel(item, fieldId),
+        value: displayValue
+      };
+    });
+  }
+
+    // FILTER SUBMISSIONS
+  get filteredSubmissions() {
+
+    const searchTerm = this.submissionSearch.trim().toLowerCase();
+
+    return this.submissions.filter(item => {
+
+      // CAMPAIGN FILTER
+      const matchesCampaign =
+        !this.selectedCampaign ||
+        item.formId === this.selectedCampaign;
+
+      // SEARCH FILTER
+      const answerText = Object.values(item.answers || {})
+        .map(value => {
+          if (Array.isArray(value)) {
+            return value.join(' ');
+          }
+
+          if (value && typeof value === 'object') {
+            return JSON.stringify(value);
+          }
+
+          return String(value ?? '');
+        })
+        .join(' ')
+        .toLowerCase();
+
+      const matchesSearch =
+        !searchTerm ||
+        item.campaignName.toLowerCase().includes(searchTerm) ||
+        answerText.includes(searchTerm);
+
+      // DATE FILTER
+      const submittedDate = new Date(item.createdAt);
+
+      const startDate = this.submissionStartDate
+        ? new Date(`${this.submissionStartDate}T00:00:00`)
+        : null;
+
+      const endDate = this.submissionEndDate
+        ? new Date(`${this.submissionEndDate}T23:59:59.999`)
+        : null;
+
+      const matchesStartDate =
+        !startDate || submittedDate >= startDate;
+
+      const matchesEndDate =
+        !endDate || submittedDate <= endDate;
+
+      return (
+        matchesCampaign &&
+        matchesSearch &&
+        matchesStartDate &&
+        matchesEndDate
+      );
+
+    });
+  }
+
+  // EXPORT FILTERED SUBMISSIONS TO CSV
+  exportSubmissionsCsv(): void {
+
+    const headers = [
+      'Submission ID',
+      'Campaign',
+      'Submitted Date',
+      'Form Version',
+      'Answers'
+    ];
+
+    const rows = this.filteredSubmissions.map(item => {
+
+      const answers = Object.entries(item.answers || {})
+        .map(([fieldId, value]) => {
+
+          const label = this.getSubmissionFieldLabel(item, fieldId);
+
+          let answerValue = '';
+
+          if (Array.isArray(value)) {
+            answerValue = value.join(', ');
+          } else if (value && typeof value === 'object') {
+            answerValue = JSON.stringify(value);
+          } else {
+            answerValue = String(value ?? '');
+          }
+
+          return `${label}: ${answerValue}`;
+        })
+        .join(' | ');
+
+      return [
+        item.id,
+        item.campaignName,
+        new Date(item.createdAt).toLocaleString(),
+        `Version ${item.formVersion}`,
+        answers
+      ];
     });
 
-    return;
+    const escapeCsv = (value: unknown): string => {
+
+      let text = String(value ?? '');
+
+      // Reduce the risk of spreadsheet formula injection.
+      if (/^[\s]*[=+\-@]/.test(text)) {
+        text = "'" + text;
+      }
+
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+
+    const csvContent = [
+      headers.map(escapeCsv).join(','),
+      ...rows.map(row => row.map(escapeCsv).join(','))
+    ].join('\r\n');
+
+    const blob = new Blob(
+      ['\uFEFF' + csvContent],
+      { type: 'text/csv;charset=utf-8;' }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'formflow-submissions.csv';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
   }
 
-  // Protected routes are checked by authGuard.
-  this.user = this.auth.getCurrentUser();
-
-  if (this.page === 'forms') {
-    this.loadForms();
-  }
-
-  if (this.page === 'builder' && this.formId) {
-    this.loadForm();
-  }
-
-  if (this.page === 'preview' && this.formId) {
-    this.loadPreviewForm();
-  }
-
-  if (this.page === 'public') {
-    this.loadPublicForm();
-  }
-
-  if (this.page === 'public' && !this.publicForm) {
-    this.buildPublicFormGroup(this.publicFields);
-  }
-
-  }
-
-  // LOGOUT
-  
-  // LOGOUT
+// LOGOUT
 logout(): void {
   if (this.busy) return;
 
@@ -1140,7 +1561,62 @@ loadForms(): void {
   });
 }
 
+loadSubmissions(): void {
+  this.submissionsBusy = true;
+  this.error = '';
+  this.submissions = [];
 
+  this.api.forms().subscribe({
+    next: (response) => {
+      const campaignList = response.forms || [];
+
+      this.submissionCampaigns = campaignList.map((campaign: any) => ({
+        id: campaign.id,
+        name: campaign.name
+      }));
+
+      if (campaignList.length === 0) {
+        this.submissionsBusy = false;
+        return;
+      }
+
+      const requests = campaignList.map(campaign =>
+        this.api.formSubmissions(campaign.id)
+      );
+
+      forkJoin(requests).subscribe({
+        next: (responses: SubmissionsResponse[]) => {
+          const allSubmissions = responses.flatMap((result, index) => {
+            const campaign = campaignList[index];
+
+            return (result.submissions || []).map(submission => ({
+              ...submission,
+              campaignName: campaign.name
+            }));
+          });
+
+          this.submissions = allSubmissions.sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() -
+              new Date(a.createdAt).getTime()
+          );
+
+          this.submissionsBusy = false;
+        },
+        error: (err) => {
+          console.error('Unable to load submissions:', err);
+          this.error = 'Unable to load submissions. Please try again.';
+          this.submissionsBusy = false;
+        }
+      });
+    },
+    error: (err) => {
+      console.error('Unable to load campaigns:', err);
+      this.error = 'Unable to load campaigns for the submissions dashboard.';
+      this.submissionsBusy = false;
+    }
+  });
+}
   // LOAD EXISTING FORM FOR EDITING
 
   
@@ -1741,7 +2217,7 @@ loadPublicForm(): void {
           this.publicForm?.definition?.thankYouMessage ||
           'Thank you. Your request has been received.';
 
-        this.publicFormGroup.reset();
+        this.buildPublicFormGroup(this.getPublicFields());
 
       },
 
