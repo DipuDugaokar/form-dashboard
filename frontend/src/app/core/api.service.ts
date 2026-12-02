@@ -101,6 +101,15 @@ export class ApiService {
     );
   }
 
+  // SOFT DELETE CAMPAIGN
+  deleteForm(id: string) {
+  return this.http.post<ApiMessageResponse>(
+    `${this.base}/forms/${encodeURIComponent(id)}/delete`,
+    {},
+    { withCredentials: true }
+  );
+  }
+
   // CAMPAIGN SUBMISSIONS
 
   formSubmissions(id: string) {

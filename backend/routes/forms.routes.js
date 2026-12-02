@@ -64,6 +64,7 @@ router.get('/', async (req, res) => {
         created_at AS createdAt,
         updated_at AS updatedAt
       FROM forms
+      WHERE deleted_at IS NULL
       ORDER BY updated_at DESC
     `);
 
@@ -94,8 +95,9 @@ router.get('/:id', async (req, res) => {
       LEFT JOIN form_versions fv
         ON fv.form_id = f.id
         AND fv.version_number = f.draft_version
-      WHERE f.id = ?
-      LIMIT 1
+        WHERE f.id = ?
+        AND f.deleted_at IS NULL
+        LIMIT 1
     `, [req.params.id]);
 
     if (!rows.length) {
@@ -315,7 +317,7 @@ router.post('/:id/publish', requireAdmin, async (req, res) => {
 
 // POST /api/forms/:id/archive
 // Admin only.
-router.post('/:id/archive', requireAdmin, async (req, res) => {
+  router.post('/:id/archive', requireAdmin, async (req, res) => {
   try {
     const [result] = await db.query(
       "UPDATE forms SET status = 'archived' WHERE id = ?",
@@ -330,6 +332,40 @@ router.post('/:id/archive', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('Archive form error:', error.message);
     res.status(500).json({ success: false, message: 'Unable to archive campaign.' });
+  }
+});
+
+// POST /api/forms/:id/delete
+// Admin-only soft delete. Retains submissions and form history.
+router.post('/:id/delete', requireAdmin, async (req, res) => {
+  try {
+    const [result] = await db.query(
+      `UPDATE forms
+       SET deleted_at = CURRENT_TIMESTAMP
+       WHERE id = ?
+       AND deleted_at IS NULL`,
+      [req.params.id]
+    );
+
+    if (!result.affectedRows) {
+      return res.status(404).json({
+        success: false,
+        message: 'Campaign not found or already deleted.'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Campaign deleted successfully.'
+    });
+
+  } catch (error) {
+    console.error('Soft delete form error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to delete campaign.'
+    });
   }
 });
 

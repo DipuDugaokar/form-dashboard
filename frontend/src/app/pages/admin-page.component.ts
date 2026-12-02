@@ -352,16 +352,16 @@ import { forkJoin } from 'rxjs';
               </div>
 
               <!-- CAMPAIGN MANAGEMENT -->
-              <div class="section-heading">
+                <div class="section-heading">
 
-                <div>
+                  <div>
                   <h2>Campaign Management</h2>
                   <p>
                     View, search and manage your campaign forms.
                   </p>
-                </div>
+                  </div>
 
-              </div>
+                </div>
 
               <!-- SEARCH AND FILTER -->
               <div class="toolbar panel">
@@ -438,17 +438,24 @@ import { forkJoin } from 'rxjs';
                         {{ f.updatedAt | date:'mediumDate' }}
                       </td>
 
-                      <td>
-                        <div class="actions">
-                          <a [routerLink]="['/admin/forms', f.id, 'edit']">
-                            Edit
-                          </a>
+                      <div class="actions">
+                        <a [routerLink]="['/admin/forms', f.id, 'edit']">
+                          Edit
+                        </a>
 
-                          <a [routerLink]="['/admin/forms', f.id, 'preview']">
-                            Preview
-                          </a>
-                        </div>
-                      </td>
+                        <a [routerLink]="['/admin/forms', f.id, 'preview']">
+                          Preview
+                        </a>
+
+                      <button
+                        *ngIf="isAdmin"
+                        type="button"
+                        class="danger"
+                        (click)="deleteCampaign(f)"
+                        [disabled]="deletingFormId === f.id">
+                        {{ deletingFormId === f.id ? 'Deleting...' : 'Delete' }}
+                      </button>
+                      </div>
 
                     </tr>
 
@@ -1183,7 +1190,7 @@ export class AdminPageComponent implements OnInit {
   busy = false;
   error = '';
   message = '';
-
+  deletingFormId: string | null = null;
   newFieldType: FieldType = 'text';
 
   fieldTypeOptions: { label: string; value: FieldType }[] = [
@@ -1529,7 +1536,61 @@ logout(): void {
   }
 
   // LOAD CAMPAIGNS
+// SOFT DELETE CAMPAIGN
 
+deleteCampaign(form: FormSummary): void {
+
+  if (!this.isAdmin) {
+    this.error = 'Only Admin users can delete campaigns.';
+    return;
+  }
+
+  if (this.deletingFormId) {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${form.name}"?\n\n` +
+    'The campaign will be removed from the active campaign list. ' +
+    'Its submissions and form history will be retained.'
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  this.deletingFormId = form.id;
+  this.error = '';
+  this.message = '';
+
+  this.api.deleteForm(form.id).subscribe({
+
+    next: response => {
+
+      // Remove the deleted campaign from the current list.
+      this.forms = this.forms.filter(
+        item => item.id !== form.id
+      );
+
+      this.message =
+        response.message || 'Campaign deleted successfully.';
+
+      this.deletingFormId = null;
+
+      // Refresh the dashboard from the backend.
+      this.loadForms();
+
+    },
+
+    error: err => {
+
+      this.error = this.apiMessage(err);
+      this.deletingFormId = null;
+
+    }
+
+  });
+}
   
 loadForms(): void {
   this.busy = true;
