@@ -56,6 +56,7 @@ export interface FormSummary {
   draftVersion?: number;
   publishedVersion?: number;
   definition?: FormDefinition;
+  deletedAt?: string | null;
 }
 
 export interface CreateFormPayload {
@@ -100,6 +101,7 @@ export interface SubmissionsResponse {
     createdAt: string;
     campaignName?: string;
     definition?: FormDefinition;
+    campaignDeleted?: boolean;
   }>;
 }
 

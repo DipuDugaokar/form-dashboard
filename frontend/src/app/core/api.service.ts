@@ -93,14 +93,6 @@ export class ApiService {
     );
   }
 
-  archiveForm(id: string) {
-    return this.http.post<ApiMessageResponse>(
-      `${this.base}/forms/${encodeURIComponent(id)}/archive`,
-      {},
-      { withCredentials: true }
-    );
-  }
-
   // SOFT DELETE CAMPAIGN
   deleteForm(id: string) {
   return this.http.post<ApiMessageResponse>(
@@ -110,8 +102,78 @@ export class ApiService {
   );
   }
 
+  archiveForm(id: string) {
+    return this.http.post<{
+      success: boolean;
+      message: string;
+    }>(
+      `${this.base}/forms/${encodeURIComponent(id)}/archive`,
+      {},
+      { withCredentials: true }
+    );
+  }
+
+  unarchiveForm(id: string) {
+    return this.http.post<{
+      success: boolean;
+      message: string;
+    }>(
+      `${this.base}/forms/${encodeURIComponent(id)}/unarchive`,
+      {},
+      { withCredentials: true }
+    );
+  }
+  // RESTORE DELETED CAMPAIGN
+  restoreForm(id: string) {
+    return this.http.post<ApiMessageResponse>(
+      `${this.base}/forms/${encodeURIComponent(id)}/restore`,
+      {},
+      { withCredentials: true }
+    );
+  }
+
+  // GET DELETED CAMPAIGNS
+  deletedForms() {
+    return this.http.get<{ success: boolean; forms: FormSummary[] }>(
+      `${this.base}/forms/deleted`,
+      { withCredentials: true }
+    );
+  }
+
+  // GET DELETED CAMPAIGN DETAILS
+  deletedFormDetails(id: string) {
+    return this.http.get<{
+      success: boolean;
+      form: any;
+      versions: any[];
+    }>(
+      `${this.base}/forms/deleted/${encodeURIComponent(id)}/details`,
+      { withCredentials: true }
+    );
+  }
+
+  // GET CAMPAIGN VERSION HISTORY
+  getFormVersions(id: string) {
+    return this.http.get<{
+      success: boolean;
+      form: any;
+      versions: any[];
+    }>(
+      `${this.base}/forms/${encodeURIComponent(id)}/versions`,
+      { withCredentials: true }
+    );
+  }
+
+
   // CAMPAIGN SUBMISSIONS
 
+  // ALL CAMPAIGN SUBMISSIONS
+  allSubmissions() {
+  return this.http.get<SubmissionsResponse>(
+    `${this.base}/forms/submissions`,
+    { withCredentials: true }
+  );
+  }
   formSubmissions(id: string) {
     return this.http.get<SubmissionsResponse>(
       `${this.base}/forms/${encodeURIComponent(id)}/submissions`,
@@ -156,6 +218,63 @@ export class ApiService {
       { params: { from, to }, withCredentials: true }
     );
   }
+
+
+  analyticsOverview() {
+    return this.http.get<{
+      success: boolean;
+      overview: {
+        totalCampaigns: number;
+        publishedCampaigns: number;
+        draftCampaigns: number;
+        archivedCampaigns: number;
+        totalSubmissions: number;
+      };
+    }>(
+      `${this.base}/analytics/overview`,
+      { withCredentials: true }
+    );
+  }
+
+
+analyticsSubmissionTrend(startDate: string, endDate: string) {
+  const params =
+    `?startDate=${encodeURIComponent(startDate)}` +
+    `&endDate=${encodeURIComponent(endDate)}`;
+
+  return this.http.get<{
+    success: boolean;
+    startDate: string;
+    endDate: string;
+    trend: Array<{ date: string; count: number }>;
+  }>(
+    `${this.base}/analytics/submission-trend${params}`,
+    { withCredentials: true }
+  );
+}
+
+analyticsCampaignPerformance(startDate: string, endDate: string) {
+  const params =
+    `?startDate=${encodeURIComponent(startDate)}` +
+    `&endDate=${encodeURIComponent(endDate)}`;
+
+  return this.http.get<{
+    success: boolean;
+    startDate: string;
+    endDate: string;
+    campaigns: Array<{
+      campaignId: string;
+      campaignName: string;
+      campaignStatus: string;
+      campaignDeleted: boolean;
+      submissionCount: number;
+    }>;
+  }>(
+    `${this.base}/analytics/campaign-performance${params}`,
+    { withCredentials: true }
+  );
+}
+
 
   // AI FORM ASSISTANT
 

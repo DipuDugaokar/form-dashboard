@@ -3,7 +3,7 @@ const { randomUUID } = require('crypto');
 const db = require('../config/db');
 const { requireAuth, requireAdmin } = require('../middleware/auth.middleware');
 const router = express.Router();
-
+console.log('FORMS ROUTES FILE LOADED');
 // All campaign routes require authentication.
 router.use(requireAuth);
 
@@ -58,6 +58,7 @@ router.get('/', async (req, res) => {
         brand_market_slug AS brandMarketSlug,
         campaign_slug AS campaignSlug,
         status,
+        deleted_at AS deletedAt,
         draft_version AS draftVersion,
         published_version AS publishedVersion,
         created_by AS createdBy,
@@ -75,6 +76,161 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/forms/deleted
+// List soft-deleted campaigns for Admin users.
+router.get('/deleted', requireAdmin, async (req, res) => {
+  try {
+    const [rows] = await db.query(`
+      SELECT
+        id,
+        name,
+        brand,
+        market,
+        brand_market_slug AS brandMarketSlug,
+        campaign_slug AS campaignSlug,
+        status,
+        deleted_at AS deletedAt,
+        draft_version AS draftVersion,
+        published_version AS publishedVersion,
+        created_by AS createdBy,
+        created_at AS createdAt,
+        updated_at AS updatedAt
+      FROM forms
+      WHERE deleted_at IS NOT NULL
+      ORDER BY updated_at DESC
+    `);
+
+    res.json({
+      success: true,
+      forms: rows
+    });
+
+  } catch (error) {
+    console.error('List deleted forms error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to retrieve deleted campaigns.'
+    });
+  }
+});
+
+// GET /api/forms/submissions
+// Retrieve submissions from all campaigns, including soft-deleted campaigns.
+router.get('/submissions', requireAdmin, async (req, res) => {
+  console.log('ALL SUBMISSIONS ROUTE HIT');
+  try {
+    const [rows] = await db.query(`
+      SELECT
+        s.id,
+        s.form_id AS formId,
+        s.form_version AS formVersion,
+        s.answers,
+        s.utm,
+        s.created_at AS createdAt,
+        f.name AS campaignName,
+        f.deleted_at AS campaignDeletedAt,
+        fv.definition
+      FROM submissions s
+      LEFT JOIN forms f
+        ON f.id = s.form_id
+      LEFT JOIN form_versions fv
+        ON fv.form_id = s.form_id
+        AND fv.version_number = s.form_version
+      ORDER BY s.created_at DESC
+    `);
+
+    const submissions = rows.map(row => ({
+      ...row,
+      answers: parseJson(row.answers),
+      utm: parseJson(row.utm),
+      definition: parseJson(row.definition),
+      campaignDeleted: row.campaignDeletedAt !== null
+    }));
+
+    res.json({
+      success: true,
+      submissions
+    });
+
+  } catch (error) {
+    console.error('All submissions error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to retrieve submissions.'
+    });
+  }
+});
+
+
+// GET /api/forms/deleted/:id/details
+// Admin-only: Retrieve deleted campaign details and version history.
+router.get('/deleted/:id/details', requireAdmin, async (req, res) => {
+  try {
+    // Retrieve deleted campaign details
+    const [formRows] = await db.query(`
+      SELECT
+        id,
+        name,
+        brand,
+        market,
+        brand_market_slug AS brandMarketSlug,
+        campaign_slug AS campaignSlug,
+        status,
+        draft_version AS draftVersion,
+        published_version AS publishedVersion,
+        created_by AS createdBy,
+        created_at AS createdAt,
+        updated_at AS updatedAt,
+        deleted_at AS deletedAt
+      FROM forms
+      WHERE id = ?
+        AND deleted_at IS NOT NULL
+      LIMIT 1
+    `, [req.params.id]);
+
+    if (!formRows.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'Deleted campaign not found.'
+      });
+    }
+
+    // Retrieve all saved versions of this campaign
+    const [versionRows] = await db.query(`
+      SELECT
+        version_number AS versionNumber,
+        definition,
+        created_by AS createdBy,
+        created_at AS createdAt
+      FROM form_versions
+      WHERE form_id = ?
+      ORDER BY version_number DESC
+    `, [req.params.id]);
+
+    const versions = versionRows.map(version => ({
+      ...version,
+      definition: parseJson(version.definition)
+    }));
+
+    res.json({
+      success: true,
+      form: formRows[0],
+      versions
+    });
+
+  } catch (error) {
+    console.error('Get deleted campaign details error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to retrieve deleted campaign details.'
+    });
+  }
+});
+
+
 // GET /api/forms/:id
 // Retrieve campaign details and its latest draft definition.
 router.get('/:id', async (req, res) => {
@@ -91,8 +247,8 @@ router.get('/:id', async (req, res) => {
         f.draft_version AS draftVersion,
         f.published_version AS publishedVersion,
         fv.definition
-      FROM forms f
-      LEFT JOIN form_versions fv
+        FROM forms f
+        LEFT JOIN form_versions fv
         ON fv.form_id = f.id
         AND fv.version_number = f.draft_version
         WHERE f.id = ?
@@ -315,6 +471,75 @@ router.post('/:id/publish', requireAdmin, async (req, res) => {
   }
 });
 
+
+// POST /api/forms/:id/archive
+// Admin only.
+router.post('/:id/archive', requireAdmin, async (req, res) => {
+  try {
+    const [result] = await db.query(`
+      UPDATE forms
+      SET status = 'archived'
+      WHERE id = ?
+        AND deleted_at IS NULL
+        AND status <> 'archived'
+    `, [req.params.id]);
+
+    if (!result.affectedRows) {
+      return res.status(404).json({
+        success: false,
+        message: 'Campaign not found or already archived.'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Campaign archived successfully.'
+    });
+
+  } catch (error) {
+    console.error('Archive form error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to archive campaign.'
+    });
+  }
+});
+
+// POST /api/forms/:id/unarchive
+// Admin only.
+router.post('/:id/unarchive', requireAdmin, async (req, res) => {
+  try {
+    const [result] = await db.query(`
+      UPDATE forms
+      SET status = 'draft'
+      WHERE id = ?
+        AND deleted_at IS NULL
+        AND status = 'archived'
+    `, [req.params.id]);
+
+    if (!result.affectedRows) {
+      return res.status(404).json({
+        success: false,
+        message: 'Archived campaign not found.'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Campaign restored successfully as draft.'
+    });
+
+  } catch (error) {
+    console.error('Unarchive form error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to restore archived campaign.'
+    });
+  }
+});
+
 // POST /api/forms/:id/archive
 // Admin only.
   router.post('/:id/archive', requireAdmin, async (req, res) => {
@@ -368,6 +593,99 @@ router.post('/:id/delete', requireAdmin, async (req, res) => {
     });
   }
 });
+
+
+// POST /api/forms/:id/restore
+// Admin-only restore of a soft-deleted campaign.
+router.post('/:id/restore', requireAdmin, async (req, res) => {
+  try {
+    const [result] = await db.query(
+      `UPDATE forms
+       SET deleted_at = NULL
+       WHERE id = ?
+       AND deleted_at IS NOT NULL`,
+      [req.params.id]
+    );
+
+    if (!result.affectedRows) {
+      return res.status(404).json({
+        success: false,
+        message: 'Campaign not found or is already active.'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Campaign restored successfully.'
+    });
+
+  } catch (error) {
+    console.error('Restore form error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to restore campaign.'
+    });
+  }
+});
+
+
+// GET /api/forms/:id/versions
+// Retrieve complete version history for active or deleted campaigns.
+router.get('/:id/versions', requireAdmin, async (req, res) => {
+  try {
+    const [formRows] = await db.query(`
+      SELECT
+        id,
+        name,
+        brand,
+        market,
+        status,
+        deleted_at AS deletedAt
+      FROM forms
+      WHERE id = ?
+      LIMIT 1
+    `, [req.params.id]);
+
+    if (!formRows.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'Campaign not found.'
+      });
+    }
+
+    const [versionRows] = await db.query(`
+      SELECT
+        version_number AS versionNumber,
+        definition,
+        created_by AS createdBy,
+        created_at AS createdAt
+      FROM form_versions
+      WHERE form_id = ?
+      ORDER BY version_number DESC
+    `, [req.params.id]);
+
+    const versions = versionRows.map(version => ({
+      ...version,
+      definition: parseJson(version.definition)
+    }));
+
+    res.json({
+      success: true,
+      form: formRows[0],
+      versions
+    });
+
+  } catch (error) {
+    console.error('Get campaign version history error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to retrieve campaign version history.'
+    });
+  }
+});
+
 
 // GET /api/forms/:id/submissions
 // Submissions details for admin users. Admin only.

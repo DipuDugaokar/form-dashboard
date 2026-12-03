@@ -325,7 +325,7 @@ import { forkJoin } from 'rxjs';
                   <div class="summary-icon blue">▤</div>
                   <p>Total Campaigns</p>
                   <h2>{{ forms.length }}</h2>
-                  <small>Campaigns saved locally</small>
+                  <small>Campaigns saved in the database</small>
                 </div>
 
                 <div class="summary-card">
@@ -345,7 +345,7 @@ import { forkJoin } from 'rxjs';
                 <div class="summary-card">
                   <div class="summary-icon purple">▣</div>
                   <p>Archived</p>
-                  <h2>{{ countByStatus('archived') }}</h2>
+                  <h2>{{ archivedForms.length }}</h2>
                   <small>Archived campaigns</small>
                 </div>
 
@@ -398,6 +398,19 @@ import { forkJoin } from 'rxjs';
               <!-- CAMPAIGN TABLE -->
               <div class="panel table-wrap">
 
+                <div class="panel-header">
+                  <div>
+                    <h2>Active Campaigns</h2>
+                    <p class="muted">
+                      View and manage your draft and published campaigns.
+                    </p>
+                  </div>
+
+                  <span class="status">
+                    {{ forms.length }} Active
+                  </span>
+                </div>
+
                 <table>
 
                   <thead>
@@ -447,14 +460,41 @@ import { forkJoin } from 'rxjs';
                           Preview
                         </a>
 
-                      <button
-                        *ngIf="isAdmin"
-                        type="button"
-                        class="danger"
-                        (click)="deleteCampaign(f)"
-                        [disabled]="deletingFormId === f.id">
-                        {{ deletingFormId === f.id ? 'Deleting...' : 'Delete' }}
-                      </button>
+                      
+                        <button
+                          *ngIf="isAdmin"
+                          type="button"
+                          class="secondary"
+                          (click)="archiveCampaign(f)"
+                          [disabled]="archivingFormId === f.id">
+                          {{ archivingFormId === f.id ? 'Archiving...' : 'Archive' }}
+                        </button>
+                        
+                        <button
+                          type="button"
+                          class="secondary"
+                          (click)="openPublicUrl(f)"
+                          [disabled]="f.status !== 'published'">
+                          Open Public URL
+                        </button>
+
+                        <button
+                          type="button"
+                          class="secondary"
+                          (click)="copyPublicUrl(f)"
+                          [disabled]="f.status !== 'published'">
+                          Copy URL
+                        </button>
+
+                        <button
+                          *ngIf="isAdmin"
+                          type="button"
+                          class="danger"
+                          (click)="deleteCampaign(f)"
+                          [disabled]="deletingFormId === f.id">
+                          {{ deletingFormId === f.id ? 'Deleting...' : 'Delete' }}
+                        </button>
+
                       </div>
 
                     </tr>
@@ -469,7 +509,817 @@ import { forkJoin } from 'rxjs';
 
               </div>
 
-            </section>
+
+              <!-- ARCHIVED CAMPAIGNS SECTION -->
+                <div class="panel" *ngIf="isAdmin">
+                  <div class="panel-header">
+                    <div>
+                      <h2>Archived Campaigns</h2>
+                      <p class="muted">
+                        View and restore campaigns that have been archived.
+                      </p>
+                    </div>
+
+                    <span class="status">
+                      {{ archivedForms.length }} Archived
+                    </span>
+                  </div>
+
+                  <div class="empty-state" *ngIf="archivedForms.length === 0">
+                    No archived campaigns found.
+                  </div>
+
+                  <div class="table-wrap" *ngIf="archivedForms.length > 0">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Campaign Name</th>
+                          <th>Brand</th>
+                          <th>Market</th>
+                          <th>Status</th>
+                          <th>Last Updated</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        <tr *ngFor="let f of archivedForms">
+                          <td>{{ f.name }}</td>
+                          <td>{{ f.brand }}</td>
+                          <td>{{ f.market }}</td>
+                          <td>
+                            <span class="status">Archived</span>
+                          </td>
+                          <td>{{ f.updatedAt | date:'mediumDate' }}</td>
+                          <td>
+                            <button
+                              *ngIf="isAdmin"
+                              type="button"
+                              class="secondary"
+                              (click)="restoreArchivedCampaign(f)"
+                              [disabled]="restoringArchivedFormId === f.id">
+                              {{
+                                restoringArchivedFormId === f.id
+                                  ? 'Restoring...'
+                                  : 'Restore'
+                              }}
+                            </button>
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+              <!-- DELETED CAMPAIGNS SECTION -->
+                <div class="panel" *ngIf="isAdmin">
+                  <div class="panel-header">
+                    <div>
+                      <h2>Deleted Campaigns</h2>
+                      <p class="muted">
+                        Restore campaigns that were previously deleted.
+                      </p>
+                    </div>
+
+                    <span class="status">
+                      {{ deletedForms.length }} Deleted
+                    </span>
+                </div>
+
+                <!-- Deleted campaigns table -->
+                <div class="table-responsive" *ngIf="deletedForms.length > 0">
+
+                  <table class="submissions-table">
+
+                    <thead>
+                      <tr>
+                        <th>Campaign</th>
+                        <th>Brand / Market</th>
+                        <th>Campaign Slug</th>
+                        <th>Deleted Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+
+                      <tr *ngFor="let f of deletedForms">
+
+                        <td>
+                          <strong>{{ f.name }}</strong>
+                          <small>{{ f.id }}</small>
+                        </td>
+
+                        <td>
+                          {{ f.brand }} / {{ f.market }}
+                        </td>
+
+                        <td>{{ f.campaignSlug }}</td>
+                        <td>{{ f.deletedAt | date:'medium' }}</td>
+
+                        <td>
+                          <span class="deleted-badge">Deleted</span>
+                        </td>
+
+                        <td>
+                          <button
+                            *ngIf="isAdmin"
+                            type="button"
+                            class="secondary"
+                            (click)="viewDeletedCampaign(f)"
+                            [disabled]="loadingDeletedDetails">
+                            View Details
+                          </button>
+
+                          <button
+                            *ngIf="isAdmin"
+                            type="button"
+                            class="secondary"
+                            (click)="viewVersionHistory(f)"
+                            [disabled]="loadingVersionHistory">
+                            Version History
+                          </button>
+
+                          <button
+                            *ngIf="isAdmin"
+                            type="button"
+                            class="secondary"
+                            (click)="restoreCampaign(f)"
+                            [disabled]="restoringFormId === f.id">
+
+                            {{ restoringFormId === f.id
+                              ? 'Restoring...'
+                              : 'Restore' }}
+
+                          </button>
+                        </td>
+
+                      </tr>
+
+                    </tbody>
+
+                  </table>
+
+                </div>
+
+  <!-- Empty state -->
+  <div class="empty" *ngIf="deletedForms.length === 0">
+    No deleted campaigns found.
+  </div>
+
+<!-- DELETED CAMPAIGN DETAILS POPUP -->
+<div
+  *ngIf="selectedDeletedForm"
+  class="deleted-details-overlay">
+
+  <div class="deleted-details-modal">
+
+    <div class="deleted-details-header">
+      <h2>Deleted Campaign Details</h2>
+
+      <button
+        type="button"
+        class="secondary"
+        (click)="closeDeletedDetails()">
+        Close
+      </button>
+    </div>
+
+    <h3>Campaign Information</h3>
+
+    <div class="deleted-details-grid">
+
+      <div>
+        <strong>Campaign Name</strong>
+        <p>{{ selectedDeletedForm.name }}</p>
+      </div>
+
+      <div>
+        <strong>Campaign ID</strong>
+        <p>{{ selectedDeletedForm.id }}</p>
+      </div>
+
+      <div>
+        <strong>Brand</strong>
+        <p>{{ selectedDeletedForm.brand }}</p>
+      </div>
+
+      <div>
+        <strong>Market</strong>
+        <p>{{ selectedDeletedForm.market }}</p>
+      </div>
+
+      <div>
+        <strong>Campaign Slug</strong>
+        <p>{{ selectedDeletedForm.campaignSlug }}</p>
+      </div>
+
+      <div>
+        <strong>Status</strong>
+        <p>{{ selectedDeletedForm.status }}</p>
+      </div>
+
+      <div>
+        <strong>Created Date</strong>
+        <p>{{ selectedDeletedForm.createdAt | date:'medium' }}</p>
+      </div>
+
+      <div>
+        <strong>Deleted Date</strong>
+        <p>{{ selectedDeletedForm.deletedAt | date:'medium' }}</p>
+      </div>
+
+    </div>
+
+    <h3>Form Version History</h3>
+
+    <div *ngIf="deletedFormVersions.length > 0">
+
+
+<div
+  class="deleted-version-card"
+  *ngFor="let version of deletedFormVersions">
+
+  <h4>Version {{ version.versionNumber }}</h4>
+
+  <p>
+    Created:
+    {{ version.createdAt | date:'medium' }}
+  </p>
+
+  <details>
+    <summary>View Form Preview</summary>
+
+    <div
+      class="historical-form-preview"
+      *ngIf="version.definition as definition">
+
+      <h2>{{ definition.heading || 'Untitled Form' }}</h2>
+
+      <p *ngIf="definition.body">
+        {{ definition.body }}
+      </p>
+
+      <div
+        class="historical-preview-field"
+        *ngFor="let field of definition.fields">
+
+        <label>
+          {{ field.label || field.id }}
+
+          <span *ngIf="field.required">*</span>
+        </label>
+
+        <!-- Text, email, mobile and date -->
+        <input
+          *ngIf="
+            field.type === 'text' ||
+            field.type === 'email' ||
+            field.type === 'mobile' ||
+            field.type === 'date'
+          "
+          [type]="
+            field.type === 'mobile' ? 'tel' :
+            field.type === 'date' ? 'text' :
+            field.type
+          "
+          [placeholder]="field.placeholder || ''"
+          disabled>
+
+        <!-- Textarea -->
+        <textarea
+          *ngIf="field.type === 'textarea'"
+          [placeholder]="field.placeholder || ''"
+          disabled>
+        </textarea>
+
+        <!-- Dropdown -->
+        <select
+          *ngIf="field.type === 'dropdown'"
+          disabled>
+
+          <option>
+            {{ field.placeholder || 'Select an option' }}
+          </option>
+
+          <option *ngFor="let option of field.options">
+            {{ option }}
+          </option>
+        </select>
+
+        <!-- Radio buttons -->
+        <div
+          *ngIf="field.type === 'radio'"
+          class="historical-option">
+
+          <label *ngFor="let option of field.options">
+            <input type="radio" disabled>
+            {{ option }}
+          </label>
+        </div>
+
+        <!-- Checkbox -->
+        <div
+          *ngIf="
+            field.type === 'checkbox' ||
+            field.type === 'consent checkbox'
+          "
+          class="historical-option">
+
+          <label>
+            <input type="checkbox" disabled>
+
+            {{ field.consentText || field.label }}
+          </label>
+        </div>
+
+      </div>
+
+      <button type="button" disabled class="historical-submit">
+        {{ definition.ctaText || 'Submit' }}
+      </button>
+
+      <p *ngIf="definition.thankYouMessage">
+        {{ definition.thankYouMessage }}
+      </p>
+
+    </div>
+
+  </details>
+
+</div>
+
+    </div>
+
+    <div *ngIf="deletedFormVersions.length === 0">
+      No saved form versions found.
+    </div>
+
+    <div class="deleted-details-footer">
+
+      <button
+        type="button"
+        class="secondary"
+        (click)="closeDeletedDetails()">
+        Close
+      </button>
+
+    </div>
+
+  </div>
+</div>
+
+</div>
+<!-- VERSION HISTORY POPUP -->
+<div
+  class="deleted-details-overlay"
+  *ngIf="selectedVersionForm"
+  (click)="closeVersionHistory()">
+
+  <div
+    class="deleted-details-modal"
+    role="dialog"
+    aria-modal="true"
+    (click)="$event.stopPropagation()">
+
+    <div class="deleted-details-header">
+      <div>
+        <h2>Version History</h2>
+        <p>{{ selectedVersionForm.name }}</p>
+      </div>
+
+      <button
+        type="button"
+        class="modal-close"
+        (click)="closeVersionHistory()">
+        &times;
+      </button>
+    </div>
+
+    <p class="muted">
+      Total versions: {{ versionHistory.length }}
+    </p>
+
+<!-- VERSION COMPARISON SELECTORS -->
+<div class="version-compare-controls">
+
+  <h3>Compare Versions</h3>
+
+  <div class="two-col">
+
+    <label>
+      First Version
+
+      <select
+        [(ngModel)]="selectedCompareVersionA"
+        [ngModelOptions]="{ standalone: true }">
+
+        <option [ngValue]="null">Select version</option>
+
+        <option
+          *ngFor="let version of versionHistory"
+          [ngValue]="version.versionNumber">
+          Version {{ version.versionNumber }}
+        </option>
+
+      </select>
+    </label>
+
+    <label>
+      Second Version
+
+      <select
+        [(ngModel)]="selectedCompareVersionB"
+        [ngModelOptions]="{ standalone: true }">
+
+        <option [ngValue]="null">Select version</option>
+
+        <option
+          *ngFor="let version of versionHistory"
+          [ngValue]="version.versionNumber">
+          Version {{ version.versionNumber }}
+        </option>
+
+      </select>
+    </label>
+
+  </div>
+
+  <button
+    type="button"
+    class="primary"
+    [disabled]="
+      selectedCompareVersionA === null ||
+      selectedCompareVersionB === null ||
+      selectedCompareVersionA === selectedCompareVersionB
+    "
+    (click)="compareVersions()">
+    Compare Selected Versions
+  </button>
+
+</div>
+
+
+<!-- VERSION COMPARISON RESULTS -->
+<div
+  class="version-comparison-results"
+  *ngIf="comparisonResult as result">
+
+  <h3>
+    Version {{ result.versionA }} vs Version {{ result.versionB }}
+  </h3>
+
+  <!-- Change legend -->
+  <div class="comparison-legend">
+    <span class="comparison-status added">Added</span>
+    <span class="comparison-status removed">Removed</span>
+    <span class="comparison-status modified">Modified</span>
+  </div>
+
+  <!-- Campaign content changes -->
+  <h4>Campaign Content Changes</h4>
+
+  <div
+    *ngFor="let change of result.contentChanges"
+    class="comparison-change modified">
+
+    <span class="comparison-status modified">Modified</span>
+    <strong>{{ change.property }}</strong>
+
+    <p>Previous: {{ change.before || 'Empty' }}</p>
+    <p>New: {{ change.after || 'Empty' }}</p>
+  </div>
+
+  <p *ngIf="result.contentChanges.length === 0" class="muted">
+    No campaign content changes.
+  </p>
+
+  <!-- Side by side form previews -->
+  <h4>Visual Form Comparison</h4>
+
+  <div class="comparison-preview-grid">
+
+    <!-- Version A -->
+    <div class="comparison-preview-column">
+
+      <h4>Version {{ result.versionA }}</h4>
+
+      <div class="historical-form-preview">
+
+        <h2>{{ result.definitionA.heading || 'Untitled Form' }}</h2>
+
+        <p>{{ result.definitionA.body }}</p>
+
+        <div
+          *ngFor="let field of result.definitionA.fields"
+          class="historical-preview-field"
+          [ngClass]="'comparison-field-' + getComparisonFieldStatus(field, 'A')">
+
+          <span
+            class="comparison-status"
+            [ngClass]="getComparisonFieldStatus(field, 'A')"
+            *ngIf="getComparisonFieldStatus(field, 'A') !== 'unchanged'">
+
+            {{ getComparisonFieldStatus(field, 'A') | titlecase }}
+
+          </span>
+
+          <label>
+            {{ field.label || field.id }}
+            <span *ngIf="field.required">*</span>
+          </label>
+
+          <input
+            *ngIf="['text','email','mobile','date'].includes(field.type)"
+            [type]="
+              field.type === 'mobile' ? 'tel' :
+              field.type === 'date' ? 'text' :
+              field.type
+            "
+            [placeholder]="field.placeholder || ''"
+            disabled>
+
+          <textarea
+            *ngIf="field.type === 'textarea'"
+            [placeholder]="field.placeholder || ''"
+            disabled>
+          </textarea>
+
+          <select
+            *ngIf="field.type === 'dropdown'"
+            disabled>
+
+            <option>
+              {{ field.placeholder || 'Select an option' }}
+            </option>
+
+            <option *ngFor="let option of field.options">
+              {{ option }}
+            </option>
+          </select>
+
+          <div
+            *ngIf="field.type === 'radio'"
+            class="historical-option">
+
+            <label *ngFor="let option of field.options">
+              <input type="radio" disabled>
+              {{ option }}
+            </label>
+          </div>
+
+          <div
+            *ngIf="
+              field.type === 'checkbox' ||
+              field.type === 'consent checkbox'
+            "
+            class="historical-option">
+
+            <label>
+              <input type="checkbox" disabled>
+              {{ field.consentText || field.label }}
+            </label>
+          </div>
+
+        </div>
+
+        <button type="button" disabled class="historical-submit">
+          {{ result.definitionA.ctaText || 'Submit' }}
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Version B -->
+    <div class="comparison-preview-column">
+
+      <h4>Version {{ result.versionB }}</h4>
+
+      <div class="historical-form-preview">
+
+        <h2>{{ result.definitionB.heading || 'Untitled Form' }}</h2>
+
+        <p>{{ result.definitionB.body }}</p>
+
+        <div
+          *ngFor="let field of result.definitionB.fields"
+          class="historical-preview-field"
+          [ngClass]="'comparison-field-' + getComparisonFieldStatus(field, 'B')">
+
+          <span
+            class="comparison-status"
+            [ngClass]="getComparisonFieldStatus(field, 'B')"
+            *ngIf="getComparisonFieldStatus(field, 'B') !== 'unchanged'">
+
+            {{ getComparisonFieldStatus(field, 'B') | titlecase }}
+
+          </span>
+
+          <label>
+            {{ field.label || field.id }}
+            <span *ngIf="field.required">*</span>
+          </label>
+
+          <input
+            *ngIf="['text','email','mobile','date'].includes(field.type)"
+            [type]="
+              field.type === 'mobile' ? 'tel' :
+              field.type === 'date' ? 'text' :
+              field.type
+            "
+            [placeholder]="field.placeholder || ''"
+            disabled>
+
+          <textarea
+            *ngIf="field.type === 'textarea'"
+            [placeholder]="field.placeholder || ''"
+            disabled>
+          </textarea>
+
+          <select
+            *ngIf="field.type === 'dropdown'"
+            disabled>
+
+            <option>
+              {{ field.placeholder || 'Select an option' }}
+            </option>
+
+            <option *ngFor="let option of field.options">
+              {{ option }}
+            </option>
+          </select>
+
+          <div
+            *ngIf="field.type === 'radio'"
+            class="historical-option">
+
+            <label *ngFor="let option of field.options">
+              <input type="radio" disabled>
+              {{ option }}
+            </label>
+          </div>
+
+          <div
+            *ngIf="
+              field.type === 'checkbox' ||
+              field.type === 'consent checkbox'
+            "
+            class="historical-option">
+
+            <label>
+              <input type="checkbox" disabled>
+              {{ field.consentText || field.label }}
+            </label>
+          </div>
+
+        </div>
+
+        <button type="button" disabled class="historical-submit">
+          {{ result.definitionB.ctaText || 'Submit' }}
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+
+
+    
+<div
+  class="deleted-version-card"
+  *ngFor="let version of versionHistory">
+
+  <h3>Version {{ version.versionNumber }}</h3>
+
+  <p>
+    Created: {{ version.createdAt | date:'medium' }}
+  </p>
+
+  <p>
+    Creator ID: {{ version.createdBy }}
+  </p>
+
+  <details>
+    <summary>View Form Preview</summary>
+
+    <div
+      class="historical-form-preview"
+      *ngIf="version.definition as definition">
+
+      <h2>{{ definition.heading || 'Untitled Form' }}</h2>
+
+      <p *ngIf="definition.body">
+        {{ definition.body }}
+      </p>
+
+      <div
+        class="historical-preview-field"
+        *ngFor="let field of definition.fields">
+
+        <label>
+          {{ field.label || field.id }}
+          <span *ngIf="field.required">*</span>
+        </label>
+
+        <!-- Text, email, mobile and date -->
+        <input
+          *ngIf="
+            field.type === 'text' ||
+            field.type === 'email' ||
+            field.type === 'mobile' ||
+            field.type === 'date'
+          "
+          [type]="
+            field.type === 'mobile' ? 'tel' :
+            field.type === 'date' ? 'text' :
+            field.type
+          "
+          [placeholder]="field.placeholder || ''"
+          disabled>
+
+        <!-- Textarea -->
+        <textarea
+          *ngIf="field.type === 'textarea'"
+          [placeholder]="field.placeholder || ''"
+          disabled>
+        </textarea>
+
+        <!-- Dropdown -->
+        <select
+          *ngIf="field.type === 'dropdown'"
+          disabled>
+
+          <option>
+            {{ field.placeholder || 'Select an option' }}
+          </option>
+
+          <option *ngFor="let option of field.options">
+            {{ option }}
+          </option>
+        </select>
+
+        <!-- Radio buttons -->
+        <div
+          *ngIf="field.type === 'radio'"
+          class="historical-option">
+
+          <label *ngFor="let option of field.options">
+            <input type="radio" disabled>
+            {{ option }}
+          </label>
+        </div>
+
+        <!-- Checkbox and consent -->
+        <div
+          *ngIf="
+            field.type === 'checkbox' ||
+            field.type === 'consent checkbox'
+          "
+          class="historical-option">
+
+          <label>
+            <input type="checkbox" disabled>
+            {{ field.consentText || field.label }}
+          </label>
+        </div>
+
+      </div>
+
+      <button
+        type="button"
+        disabled
+        class="historical-submit">
+
+        {{ definition.ctaText || 'Submit' }}
+
+      </button>
+
+      <p *ngIf="definition.thankYouMessage">
+        {{ definition.thankYouMessage }}
+      </p>
+
+    </div>
+  </details>
+
+</div>
+
+
+    <div class="deleted-details-footer">
+      <button
+        type="button"
+        class="secondary"
+        (click)="closeVersionHistory()">
+        Close
+      </button>
+    </div>
+
+  </div>
+</div>
+</section>
 
             <!-- FORM BUILDER -->
             <section *ngSwitchCase="'builder'">
@@ -846,30 +1696,206 @@ import { forkJoin } from 'rxjs';
 
 </section>
 
-            <!-- ANALYTICS PAGE -->
-            <section *ngSwitchCase="'analytics'">
 
-              <p class="eyebrow">PERFORMANCE</p>
-              <h1>Analytics</h1>
 
-              <div class="panel">
-                <p>
-                  Admin-only analytics require a backend session
-                  and authorized analytics API.
-                </p>
+<!-- ANALYTICS PAGE -->
+<section *ngSwitchCase="'analytics'">
 
-                <p class="muted">
-                  No demo metrics are fabricated in this application.
-                </p>
+  <p class="eyebrow">PERFORMANCE</p>
+  <h1>Analytics Dashboard</h1>
+  <p class="muted">
+    Overview of campaign and submission performance.
+  </p>
+
+  <div class="panel" *ngIf="analyticsBusy">
+    Loading analytics data...
+  </div>
+
+  <div class="error" *ngIf="error">
+    {{ error }}
+  </div>
+
+  <ng-container *ngIf="!analyticsBusy && analyticsOverview as stats">
+
+    <!-- OVERVIEW CARDS -->
+
+    <!-- DATE FILTER START -->
+    <div class="analytics-filter">
+      <div class="analytics-filter-heading">
+        <h2>Filter Analytics</h2>
+        <p>Select a date range to update both charts.</p>
+      </div>
+
+      <div class="analytics-filter-controls">
+        <select
+          [(ngModel)]="analyticsDateRange"
+          (change)="onAnalyticsDateRangeChange()"
+          [disabled]="analyticsBusy"
+        >
+          <option value="1">Today</option>
+          <option value="7">Last 7 Days</option>
+          <option value="30">Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+          <option value="custom">Custom Range</option>
+        </select>
+      </div>
+
+      <div
+        class="analytics-custom-range"
+        *ngIf="analyticsDateRange === 'custom'"
+      >
+        <div>
+          <label for="analyticsStartDate">Start Date</label>
+          <input
+            id="analyticsStartDate"
+            type="date"
+            [(ngModel)]="analyticsCustomStartDate"
+            [max]="analyticsCustomEndDate || undefined"
+          />
+        </div>
+
+        <div>
+          <label for="analyticsEndDate">End Date</label>
+          <input
+            id="analyticsEndDate"
+            type="date"
+            [(ngModel)]="analyticsCustomEndDate"
+            [min]="analyticsCustomStartDate || undefined"
+            [max]="formatAnalyticsDateForInput()"
+          />
+        </div>
+
+        <button
+          type="button"
+          (click)="applyCustomAnalyticsDateRange()"
+          [disabled]="analyticsBusy"
+        >
+          Apply Filter
+        </button>
+      </div>
+
+      <p class="analytics-date-error" *ngIf="analyticsDateError">
+        {{ analyticsDateError }}
+      </p>
+    </div>
+    <!-- DATE FILTER END -->
+
+      <div class="analytics-grid">
+
+      <div class="panel analytics-card">
+        <p class="muted">Total Campaigns</p>
+        <h2>{{ stats.totalCampaigns }}</h2>
+      </div>
+
+      <div class="panel analytics-card">
+        <p class="muted">Published Campaigns</p>
+        <h2>{{ stats.publishedCampaigns }}</h2>
+      </div>
+
+      <div class="panel analytics-card">
+        <p class="muted">Draft Campaigns</p>
+        <h2>{{ stats.draftCampaigns }}</h2>
+      </div>
+
+      <div class="panel analytics-card">
+        <p class="muted">Archived Campaigns</p>
+        <h2>{{ stats.archivedCampaigns }}</h2>
+      </div>
+
+      <div class="panel analytics-card">
+        <p class="muted">Total Submissions</p>
+        <h2>{{ stats.totalSubmissions }}</h2>
+      </div>
+
+    </div>
+
+    <!-- SUBMISSION TREND -->
+    <div class="panel analytics-chart-panel">
+      <h2>Submission Trend</h2>
+      <p class="muted">Daily submissions over the last 30 days</p>
+
+      <div class="analytics-empty"
+           *ngIf="analyticsTrend.length === 0">
+        No submissions recorded in the last 30 days.
+      </div>
+
+      <div class="trend-chart" *ngIf="analyticsTrend.length > 0">
+
+        <div class="trend-y-axis">
+          <span>{{ getTrendMax() }}</span>
+          <span>{{ getTrendMax() / 2 | number:'1.0-0' }}</span>
+          <span>0</span>
+        </div>
+
+        <div class="trend-bars">
+          <div class="trend-bar-item"
+               *ngFor="let item of analyticsTrend">
+
+            <div class="trend-bar-track">
+              <div class="trend-bar"
+                   [style.height.%]="getTrendBarHeight(item.count)"
+                   [title]="item.count + ' submissions'">
               </div>
+            </div>
 
-              <p class="error" *ngIf="error">{{ error }}</p>
+            <span class="trend-value">{{ item.count }}</span>
+            <span class="trend-date">
+              {{ item.date | date:'dd MMM' }}
+            </span>
 
-            </section>
+          </div>
+        </div>
 
-            <!-- SUBMISSIONS PAGE -->
-            <section *ngSwitchCase="'submissions'">
+      </div>
+    </div>
 
+    <!-- CAMPAIGN PERFORMANCE -->
+    <div class="panel analytics-chart-panel">
+      <h2>Campaign Performance</h2>
+      <p class="muted">Submissions received by each campaign</p>
+
+      <div class="analytics-empty"
+           *ngIf="analyticsCampaigns.length === 0">
+        No campaign data available.
+      </div>
+
+      <div class="campaign-performance-list"
+           *ngIf="analyticsCampaigns.length > 0">
+
+        <div class="campaign-performance-item"
+             *ngFor="let campaign of analyticsCampaigns">
+
+          <div class="campaign-performance-info">
+            <strong>{{ campaign.campaignName }}</strong>
+
+            <span *ngIf="campaign.campaignDeleted"
+                  class="deleted-badge">
+              Deleted
+            </span>
+
+            <span class="muted">
+              {{ campaign.submissionCount }} submissions
+            </span>
+          </div>
+
+          <div class="campaign-performance-track">
+            <div class="campaign-performance-bar"
+                 [style.width.%]="getCampaignBarWidth(campaign.submissionCount)">
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+  </ng-container>
+
+</section>
+
+
+<!-- SUBMISSIONS PAGE -->
+<section *ngSwitchCase="'submissions'">
   <p class="eyebrow">LEAD MANAGEMENT</p>
   <h1>Submissions</h1>
 
@@ -900,6 +1926,16 @@ import { forkJoin } from 'rxjs';
       </option>
 
     </select>
+    <!-- CAMPAIGN STATUS FILTER -->
+<select
+  aria-label="Filter submissions by status"
+  [(ngModel)]="selectedSubmissionStatus">
+
+  <option value="all">All statuses</option>
+  <option value="active">Active campaigns</option>
+  <option value="deleted">Deleted campaigns</option>
+
+</select>
 
         <label>
       From date
@@ -925,6 +1961,7 @@ import { forkJoin } from 'rxjs';
       (click)="
       submissionSearch = '';
       selectedCampaign = '';
+      selectedSubmissionStatus = 'all';
       submissionStartDate = '';
       submissionEndDate = ''
       ">
@@ -987,6 +2024,12 @@ import { forkJoin } from 'rxjs';
 
             <td>
               <strong>{{ item.campaignName }}</strong>
+
+              <span
+              *ngIf="item.campaignDeleted"
+                class="deleted-badge">
+                Deleted
+              </span>
             </td>
 
             <td>
@@ -1015,7 +2058,6 @@ import { forkJoin } from 'rxjs';
         </tbody>
 
       </table>
-
     </div>
     <div
       class="empty"
@@ -1045,7 +2087,15 @@ import { forkJoin } from 'rxjs';
       <div>
         <p class="eyebrow">LEAD MANAGEMENT</p>
         <h2 id="submission-modal-title">Submission Details</h2>
-        <p class="muted">{{ item.campaignName }}</p>
+        <p class="muted">
+          {{ item.campaignName }}
+
+          <span
+          *ngIf="item.campaignDeleted"
+          class="deleted-badge">
+          Deleted
+          </span>
+        </p>
       </div>
 
       <button
@@ -1095,6 +2145,119 @@ import { forkJoin } from 'rxjs';
     <div *ngIf="!getSubmissionAnswerEntries(item).length">
       <p class="muted">No answers available.</p>
     </div>
+
+
+
+<!-- READ-ONLY HISTORICAL FORM PREVIEW -->
+<div class="submitted-form-config">
+  <h3>Original Submitted Form</h3>
+
+  <p class="muted">
+    Historical version: Version {{ item.formVersion }}
+  </p>
+
+  <div *ngIf="item.definition as definition; else noDefinition"
+       class="historical-form-preview">
+
+    <h2>{{ definition.heading }}</h2>
+    <p *ngIf="definition.body">{{ definition.body }}</p>
+
+    <div *ngFor="let field of definition.fields"
+         class="historical-preview-field">
+
+      <label>
+        {{ field.label }}
+        <span *ngIf="field.required">*</span>
+      </label>
+
+      <ng-container [ngSwitch]="field.type">
+
+        <input
+          *ngSwitchCase="'text'"
+          type="text"
+          [placeholder]="field.placeholder || ''"
+          disabled>
+
+        <input
+          *ngSwitchCase="'email'"
+          type="email"
+          [placeholder]="field.placeholder || ''"
+          disabled>
+
+        <input
+          *ngSwitchCase="'mobile'"
+          type="tel"
+          [placeholder]="field.placeholder || ''"
+          disabled>
+
+        <input
+          *ngSwitchCase="'date'"
+          type="date"
+          disabled>
+
+        <textarea
+          *ngSwitchCase="'textarea'"
+          [placeholder]="field.placeholder || ''"
+          disabled>
+        </textarea>
+
+        <div *ngSwitchCase="'dropdown'">
+          <select disabled>
+            <option>Select an option</option>
+            <option *ngFor="let option of field.options">
+              {{ option }}
+            </option>
+          </select>
+        </div>
+
+        <div *ngSwitchCase="'radio'">
+          <label *ngFor="let option of field.options"
+                 class="historical-option">
+            <input type="radio" disabled>
+            {{ option }}
+          </label>
+        </div>
+
+        <div *ngSwitchCase="'checkbox'">
+          <label *ngFor="let option of field.options"
+                 class="historical-option">
+            <input type="checkbox" disabled>
+            {{ option }}
+          </label>
+        </div>
+
+        <div *ngSwitchCase="'consent checkbox'">
+          <label class="historical-option">
+            <input type="checkbox" disabled>
+            {{ field.consentText || field.label }}
+          </label>
+        </div>
+
+        <p *ngSwitchDefault class="muted">
+          Field type: {{ field.type }}
+        </p>
+
+      </ng-container>
+    </div>
+
+    <button type="button" disabled class="historical-submit">
+      {{ definition.ctaText || 'Submit' }}
+    </button>
+
+    <p *ngIf="definition.thankYouMessage" class="muted">
+      Thank-you message: {{ definition.thankYouMessage }}
+    </p>
+
+  </div>
+
+  <ng-template #noDefinition>
+    <p class="muted">
+      Historical form configuration is not available.
+    </p>
+  </ng-template>
+</div>
+
+
 
     <div class="modal-footer">
       <button
@@ -1165,7 +2328,23 @@ export class AdminPageComponent implements OnInit {
     createdAt: string;
     campaignName: string;
     definition?: FormDefinition;
+    campaignDeleted?: boolean;
   }> = [];
+
+  deletedForms: FormSummary[] = [];
+  archivedForms: FormSummary[] = [];
+  archivingFormId = '';
+  restoringArchivedFormId = '';
+  restoringFormId: string | null = null;
+  selectedDeletedForm: any = null;
+  deletedFormVersions: any[] = [];
+  loadingDeletedDetails = false;
+  selectedVersionForm: any = null;
+  versionHistory: any[] = [];
+  loadingVersionHistory = false;
+  selectedCompareVersionA: number | null = null;
+  selectedCompareVersionB: number | null = null;
+  comparisonResult: any = null;
 
   submissionsBusy = false;
     submissionCampaigns: Array<{
@@ -1174,6 +2353,33 @@ export class AdminPageComponent implements OnInit {
   }> = [];
   publicForm?: FormSummary;
 
+  // Analytics Dashboard
+  analyticsBusy = false;
+  analyticsOverview: {
+  totalCampaigns: number;
+  publishedCampaigns: number;
+  draftCampaigns: number;
+  archivedCampaigns: number;
+  totalSubmissions: number;
+} | null = null;
+
+  analyticsTrend: Array<{
+    date: string;
+    count: number;
+  }> = [];
+
+  analyticsCampaigns: Array<{
+    campaignId: string;
+    campaignName: string;
+    campaignStatus: string;
+    campaignDeleted: boolean;
+    submissionCount: number;
+  }> = [];
+
+  analyticsDateRange = '30';
+  analyticsCustomStartDate = '';
+  analyticsCustomEndDate = '';
+  analyticsDateError = '';
   // INDIVIDUAL SUBMISSION DETAILS
   selectedSubmission: any = null;
 
@@ -1181,9 +2387,10 @@ export class AdminPageComponent implements OnInit {
   search = '';
   status = '';
 
-   // SUBMISSIONS FILTERS
+  // SUBMISSIONS FILTERS
   submissionSearch = '';
   selectedCampaign = '';
+  selectedSubmissionStatus = 'all';
   submissionStartDate = '';
   submissionEndDate = '';
 
@@ -1289,6 +2496,10 @@ export class AdminPageComponent implements OnInit {
       this.loadSubmissions();
     }
 
+    if (this.page === 'analytics') {
+      this.loadAnalytics();
+    }
+
     if (this.page === 'builder' && this.formId) {
       this.loadForm();
     }
@@ -1356,65 +2567,73 @@ export class AdminPageComponent implements OnInit {
     });
   }
 
-    // FILTER SUBMISSIONS
-  get filteredSubmissions() {
+  // FILTER SUBMISSIONS
+  
+// FILTER SUBMISSIONS
+get filteredSubmissions() {
 
-    const searchTerm = this.submissionSearch.trim().toLowerCase();
+  const searchTerm = this.submissionSearch.trim().toLowerCase();
 
-    return this.submissions.filter(item => {
+  return this.submissions.filter(item => {
 
-      // CAMPAIGN FILTER
-      const matchesCampaign =
-        !this.selectedCampaign ||
-        item.formId === this.selectedCampaign;
+    // CAMPAIGN FILTER
+    const matchesCampaign =
+      !this.selectedCampaign ||
+      item.formId === this.selectedCampaign;
 
-      // SEARCH FILTER
-      const answerText = Object.values(item.answers || {})
-        .map(value => {
-          if (Array.isArray(value)) {
-            return value.join(' ');
-          }
+    // STATUS FILTER
+    const matchesStatus =
+      this.selectedSubmissionStatus === 'all' ||
+      (this.selectedSubmissionStatus === 'active' && !item.campaignDeleted) ||
+      (this.selectedSubmissionStatus === 'deleted' && item.campaignDeleted === true);
 
-          if (value && typeof value === 'object') {
-            return JSON.stringify(value);
-          }
+    // SEARCH FILTER
+    const answerText = Object.values(item.answers || {})
+      .map(value => {
+        if (Array.isArray(value)) {
+          return value.join(' ');
+        }
 
-          return String(value ?? '');
-        })
-        .join(' ')
-        .toLowerCase();
+        if (value && typeof value === 'object') {
+          return JSON.stringify(value);
+        }
 
-      const matchesSearch =
-        !searchTerm ||
-        item.campaignName.toLowerCase().includes(searchTerm) ||
-        answerText.includes(searchTerm);
+        return String(value ?? '');
+      })
+      .join(' ')
+      .toLowerCase();
 
-      // DATE FILTER
-      const submittedDate = new Date(item.createdAt);
+    const matchesSearch =
+      !searchTerm ||
+      item.campaignName.toLowerCase().includes(searchTerm) ||
+      answerText.includes(searchTerm);
 
-      const startDate = this.submissionStartDate
-        ? new Date(`${this.submissionStartDate}T00:00:00`)
-        : null;
+    // DATE FILTER
+    const submittedDate = new Date(item.createdAt);
 
-      const endDate = this.submissionEndDate
-        ? new Date(`${this.submissionEndDate}T23:59:59.999`)
-        : null;
+    const startDate = this.submissionStartDate
+      ? new Date(`${this.submissionStartDate}T00:00:00`)
+      : null;
 
-      const matchesStartDate =
-        !startDate || submittedDate >= startDate;
+    const endDate = this.submissionEndDate
+      ? new Date(`${this.submissionEndDate}T23:59:59.999`)
+      : null;
 
-      const matchesEndDate =
-        !endDate || submittedDate <= endDate;
+    const matchesStartDate =
+      !startDate || submittedDate >= startDate;
 
-      return (
-        matchesCampaign &&
-        matchesSearch &&
-        matchesStartDate &&
-        matchesEndDate
-      );
+    const matchesEndDate =
+      !endDate || submittedDate <= endDate;
 
-    });
-  }
+    return (
+      matchesCampaign &&
+      matchesStatus &&
+      matchesSearch &&
+      matchesStartDate &&
+      matchesEndDate
+    );
+  });
+}
 
   // EXPORT FILTERED SUBMISSIONS TO CSV
   exportSubmissionsCsv(): void {
@@ -1535,7 +2754,41 @@ logout(): void {
     ).length;
   }
 
-  // LOAD CAMPAIGNS
+
+private getPublicUrl(form: FormSummary): string {
+  return `${window.location.origin}/forms/` +
+    `${encodeURIComponent(form.brandMarketSlug)}/` +
+    `${encodeURIComponent(form.campaignSlug)}`;
+}
+
+openPublicUrl(form: FormSummary): void {
+  if (form.status !== 'published') {
+    return;
+  }
+
+  const publicUrl = this.getPublicUrl(form);
+  window.open(publicUrl, '_blank', 'noopener,noreferrer');
+}
+
+copyPublicUrl(form: FormSummary): void {
+  if (form.status !== 'published') {
+    return;
+  }
+
+  const publicUrl = this.getPublicUrl(form);
+
+  navigator.clipboard.writeText(publicUrl)
+    .then(() => {
+      alert('Public URL copied successfully!');
+    })
+    .catch(error => {
+      console.error('Copy public URL error:', error);
+      alert('Unable to copy the URL. Please try again.');
+    });
+}
+
+
+// LOAD CAMPAIGNS
 // SOFT DELETE CAMPAIGN
 
 deleteCampaign(form: FormSummary): void {
@@ -1591,14 +2844,336 @@ deleteCampaign(form: FormSummary): void {
 
   });
 }
+
+// RESTORE DELETED CAMPAIGN
+restoreCampaign(form: FormSummary): void {
+
+  if (!this.isAdmin) {
+    this.error = 'Only Admin users can restore campaigns.';
+    return;
+  }
+
+  if (this.restoringFormId) {
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Are you sure you want to restore "${form.name}"?`
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  this.restoringFormId = form.id;
+  this.error = '';
+  this.message = '';
+
+  this.api.restoreForm(form.id).subscribe({
+
+    next: response => {
+
+      this.message =
+        response.message || 'Campaign restored successfully.';
+
+      this.restoringFormId = null;
+
+      // Refresh active and deleted campaign lists.
+      this.loadForms();
+      this.loadDeletedForms();
+
+    },
+
+    error: err => {
+      this.error = this.apiMessage(err);
+      this.restoringFormId = null;
+    }
+
+  });
+}
+
+
+archiveCampaign(form: FormSummary): void {
+  if (!this.isAdmin) {
+    return;
+  }
+
+  const confirmed = confirm(
+    `Are you sure you want to archive "${form.name}"?`
+  );
+
+  if (!confirmed) return;
+
+  this.archivingFormId = form.id;
+
+  this.api.archiveForm(form.id).subscribe({
+    next: () => {
+      alert('Campaign archived successfully.');
+      this.archivingFormId = '';
+      this.loadForms();
+    },
+    error: (err) => {
+      console.error('Archive campaign error:', err);
+      alert(err.error?.message || 'Unable to archive campaign.');
+      this.archivingFormId = '';
+    }
+  });
+}
+
+restoreArchivedCampaign(form: FormSummary): void {
+  if (!this.isAdmin) {
+    return;
+  }
+
+  const confirmed = confirm(
+    `Restore "${form.name}" as a draft campaign?`
+  );
+
+  if (!confirmed) return;
+
+  this.restoringArchivedFormId = form.id;
+
+  this.api.unarchiveForm(form.id).subscribe({
+    next: () => {
+      alert('Campaign restored successfully as draft.');
+      this.restoringArchivedFormId = '';
+      this.loadForms();
+    },
+    error: (err) => {
+      console.error('Restore archived campaign error:', err);
+      alert(err.error?.message || 'Unable to restore campaign.');
+      this.restoringArchivedFormId = '';
+    }
+  });
+}
+
+// VIEW DELETED CAMPAIGN DETAILS
+viewDeletedCampaign(form: FormSummary): void {
+  this.loadingDeletedDetails = true;
+  this.selectedDeletedForm = null;
+  this.deletedFormVersions = [];
+  this.error = '';
+
+  this.api.deletedFormDetails(form.id).subscribe({
+    next: response => {
+      this.selectedDeletedForm = response.form;
+      this.deletedFormVersions = response.versions || [];
+      this.loadingDeletedDetails = false;
+    },
+    error: err => {
+      this.error = this.apiMessage(err);
+      this.loadingDeletedDetails = false;
+    }
+  });
+}
+
+
+
+viewVersionHistory(form: FormSummary): void {
+
+  // Reset previous comparison
+  this.selectedCompareVersionA = null;
+  this.selectedCompareVersionB = null;
+  this.comparisonResult = null;
+
+  this.loadingVersionHistory = true;
+  this.selectedVersionForm = null;
+  this.versionHistory = [];
+  this.error = '';
+
+  this.api.getFormVersions(form.id).subscribe({
+    next: response => {
+      this.selectedVersionForm = response.form;
+      this.versionHistory = response.versions || [];
+      this.loadingVersionHistory = false;
+    },
+    error: err => {
+      this.error = this.apiMessage(err);
+      this.loadingVersionHistory = false;
+    }
+  });
+}
+
+
+closeVersionHistory(): void {
+  this.selectedVersionForm = null;
+  this.versionHistory = [];
+}
+
+compareVersions(): void {
+  const versionA = this.versionHistory.find(
+    v => Number(v.versionNumber) === Number(this.selectedCompareVersionA)
+  );
+
+  const versionB = this.versionHistory.find(
+    v => Number(v.versionNumber) === Number(this.selectedCompareVersionB)
+  );
+
+  if (!versionA || !versionB) {
+    this.comparisonResult = null;
+    return;
+  }
+
+  const getDefinition = (version: any): any => {
+    if (typeof version.definition === 'string') {
+      try {
+        return JSON.parse(version.definition);
+      } catch {
+        return {};
+      }
+    }
+
+    return version.definition || {};
+  };
+
+  const definitionA = getDefinition(versionA);
+  const definitionB = getDefinition(versionB);
+
+  // Compare campaign content
+  const contentProperties = [
+    'heading',
+    'body',
+    'ctaText',
+    'thankYouMessage'
+  ];
+
+  const contentChanges = contentProperties
+    .filter(key =>
+      JSON.stringify(definitionA[key] ?? '') !==
+      JSON.stringify(definitionB[key] ?? '')
+    )
+    .map(key => ({
+      property: key,
+      before: definitionA[key] ?? '',
+      after: definitionB[key] ?? ''
+    }));
+
+  // Compare form fields using their IDs
+  const fieldsA = Array.isArray(definitionA.fields)
+    ? definitionA.fields
+    : [];
+
+  const fieldsB = Array.isArray(definitionB.fields)
+    ? definitionB.fields
+    : [];
+
+  const fieldsAById = new Map(
+    fieldsA.map((field: any) => [field.id, field])
+  );
+
+  const fieldsBById = new Map(
+    fieldsB.map((field: any) => [field.id, field])
+  );
+
+  const fieldChanges: any[] = [];
+
+  // Added or modified fields
+  fieldsB.forEach((fieldB: any) => {
+    const fieldA: any = fieldsAById.get(fieldB.id);
+
+    if (!fieldA) {
+      fieldChanges.push({
+        status: 'added',
+        label: fieldB.label || fieldB.id,
+        field: fieldB,
+        changes: []
+      });
+      return;
+    }
+
+    const changedProperties = Array.from(
+      new Set([
+        ...Object.keys(fieldA),
+        ...Object.keys(fieldB)
+      ])
+    )
+      .filter(key =>
+        JSON.stringify(fieldA[key] ?? null) !==
+        JSON.stringify(fieldB[key] ?? null)
+      )
+      .map(key => ({
+        property: key,
+        before: fieldA[key] ?? '',
+        after: fieldB[key] ?? ''
+      }));
+
+    if (changedProperties.length > 0) {
+      fieldChanges.push({
+        status: 'modified',
+        label: fieldB.label || fieldB.id,
+        field: fieldB,
+        changes: changedProperties
+      });
+    }
+  });
+
+  // Removed fields
+  fieldsA.forEach((fieldA: any) => {
+    if (!fieldsBById.has(fieldA.id)) {
+      fieldChanges.push({
+        status: 'removed',
+        label: fieldA.label || fieldA.id,
+        field: fieldA,
+        changes: []
+      });
+    }
+  });
+
+  this.comparisonResult = {
+    versionA: versionA.versionNumber,
+    versionB: versionB.versionNumber,
+    definitionA,
+    definitionB,
+    contentChanges,
+    fieldChanges
+  };
+}
+getComparisonFieldStatus(
+  field: any,
+  side: 'A' | 'B'
+): string {
+
+  if (!this.comparisonResult || !field) {
+    return 'unchanged';
+  }
+
+  const change = this.comparisonResult.fieldChanges.find(
+    (item: any) => item.field?.id === field.id
+  );
+
+  if (!change) {
+    return 'unchanged';
+  }
+
+  if (change.status === 'added') {
+    return side === 'B' ? 'added' : 'unchanged';
+  }
+
+  if (change.status === 'removed') {
+    return side === 'A' ? 'removed' : 'unchanged';
+  }
+
+  if (change.status === 'modified') {
+    return 'modified';
+  }
+
+  return 'unchanged';
+}
+
+// CLOSE DELETED CAMPAIGN DETAILS
+closeDeletedDetails(): void {
+  this.selectedDeletedForm = null;
+  this.deletedFormVersions = [];
+}
   
+
 loadForms(): void {
   this.busy = true;
   this.error = '';
 
   this.api.forms(this.search, this.status).subscribe({
     next: response => {
-      this.forms = response.forms.map((item: any) => ({
+      const allForms: FormSummary[] = response.forms.map((item: any) => ({
         id: item.id,
         name: item.name,
         brand: item.brand,
@@ -1612,12 +3187,44 @@ loadForms(): void {
         publishedVersion: item.publishedVersion ?? item.published_version
       }));
 
+      // Keep Draft and Published campaigns in the active list
+      this.forms = allForms.filter(
+        form => form.status !== 'archived'
+      );
+
+      // Keep Archived campaigns in a separate list
+      this.archivedForms = allForms.filter(
+        form => form.status === 'archived'
+      );
+
+      // Load soft-deleted campaigns for Admin users
+      this.loadDeletedForms();
+
       this.busy = false;
     },
     error: err => {
       this.forms = [];
+      this.archivedForms = [];
       this.error = this.apiMessage(err);
       this.busy = false;
+    }
+  });
+}
+
+
+// LOAD DELETED CAMPAIGNS
+loadDeletedForms(): void {
+  if (!this.isAdmin) {
+    return;
+  }
+
+  this.api.deletedForms().subscribe({
+    next: response => {
+      this.deletedForms = response.forms || [];
+    },
+    error: err => {
+      console.error('Unable to load deleted campaigns:', err);
+      this.error = 'Unable to load deleted campaigns.';
     }
   });
 }
@@ -1626,60 +3233,204 @@ loadSubmissions(): void {
   this.submissionsBusy = true;
   this.error = '';
   this.submissions = [];
+  this.submissionCampaigns = [];
 
-  this.api.forms().subscribe({
-    next: (response) => {
-      const campaignList = response.forms || [];
+  this.api.allSubmissions().subscribe({
+    next: (response: SubmissionsResponse) => {
+      const allSubmissions = response.submissions || [];
 
-      this.submissionCampaigns = campaignList.map((campaign: any) => ({
-        id: campaign.id,
-        name: campaign.name
+      // Display submissions from active and deleted campaigns
+      this.submissions = allSubmissions.map((submission: any) => ({
+        ...submission,
+        campaignName: submission.campaignName || 'Unknown campaign'
       }));
 
-      if (campaignList.length === 0) {
-        this.submissionsBusy = false;
-        return;
-      }
+      // Load active campaigns for the campaign filter
+      this.api.forms().subscribe({
+        next: (formsResponse) => {
+          const activeCampaigns = (formsResponse.forms || []).map(
+            (campaign: any) => ({
+              id: campaign.id,
+              name: campaign.name
+            })
+          );
 
-      const requests = campaignList.map(campaign =>
-        this.api.formSubmissions(campaign.id)
-      );
+          // Include deleted campaigns that have retained submissions
+          const campaignsFromSubmissions = allSubmissions.map(
+            (submission: any) => ({
+              id: submission.formId,
+              name: submission.campaignName || 'Unknown campaign'
+            })
+          );
 
-      forkJoin(requests).subscribe({
-        next: (responses: SubmissionsResponse[]) => {
-          const allSubmissions = responses.flatMap((result, index) => {
-            const campaign = campaignList[index];
+          // Combine campaigns and remove duplicate IDs
+          const combinedCampaigns = [
+            ...activeCampaigns,
+            ...campaignsFromSubmissions
+          ];
 
-            return (result.submissions || []).map(submission => ({
-              ...submission,
-              campaignName: campaign.name
-            }));
-          });
-
-          this.submissions = allSubmissions.sort(
-            (a, b) =>
-              new Date(b.createdAt).getTime() -
-              new Date(a.createdAt).getTime()
+          this.submissionCampaigns = Array.from(
+            new Map(
+              combinedCampaigns.map(campaign => [
+                campaign.id,
+                campaign
+              ])
+            ).values()
           );
 
           this.submissionsBusy = false;
         },
         error: (err) => {
-          console.error('Unable to load submissions:', err);
-          this.error = 'Unable to load submissions. Please try again.';
+          console.error('Unable to load campaigns:', err);
+          this.error = 'Unable to load campaign information.';
           this.submissionsBusy = false;
         }
       });
     },
     error: (err) => {
-      console.error('Unable to load campaigns:', err);
-      this.error = 'Unable to load campaigns for the submissions dashboard.';
+      console.error('Unable to load all submissions:', err);
+      this.error = 'Unable to load submissions. Please try again.';
       this.submissionsBusy = false;
     }
   });
 }
-  // LOAD EXISTING FORM FOR EDITING
 
+
+private formatAnalyticsDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
+}
+
+// ADD THIS METHOD IMMEDIATELY BELOW
+formatAnalyticsDateForInput(): string {
+  return this.formatAnalyticsDate(new Date());
+}
+
+
+private getAnalyticsDateRange(): { startDate: string; endDate: string } {
+  const today = new Date();
+  const endDate = this.formatAnalyticsDate(today);
+
+  if (this.analyticsDateRange === 'custom') {
+    return {
+      startDate: this.analyticsCustomStartDate,
+      endDate: this.analyticsCustomEndDate
+    };
+  }
+
+  const days = Number(this.analyticsDateRange);
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+  start.setDate(start.getDate() - (days - 1));
+
+  return {
+    startDate: this.formatAnalyticsDate(start),
+    endDate
+  };
+}
+
+onAnalyticsDateRangeChange(): void {
+  this.analyticsDateError = '';
+
+  if (this.analyticsDateRange !== 'custom') {
+    this.loadAnalytics();
+  }
+}
+
+applyCustomAnalyticsDateRange(): void {
+  this.analyticsDateError = '';
+
+  if (!this.analyticsCustomStartDate || !this.analyticsCustomEndDate) {
+    this.analyticsDateError = 'Please select both start and end dates.';
+    return;
+  }
+
+  if (this.analyticsCustomStartDate > this.analyticsCustomEndDate) {
+    this.analyticsDateError = 'Start date cannot be after end date.';
+    return;
+  }
+
+  this.loadAnalytics();
+}
+
+
+loadAnalytics(): void {
+  const range = this.getAnalyticsDateRange();
+
+  this.analyticsBusy = true;
+  this.analyticsDateError = '';
+  this.error = '';
+
+  this.api.analyticsOverview().subscribe({
+    next: (response) => {
+      this.analyticsOverview = response.overview;
+
+      this.api.analyticsSubmissionTrend(
+        range.startDate,
+        range.endDate
+      ).subscribe({
+        next: (trendResponse) => {
+          this.analyticsTrend = trendResponse.trend || [];
+
+          this.api.analyticsCampaignPerformance(
+            range.startDate,
+            range.endDate
+          ).subscribe({
+            next: (campaignResponse) => {
+              this.analyticsCampaigns = campaignResponse.campaigns || [];
+              this.analyticsBusy = false;
+            },
+            error: (err) => {
+              console.error('Campaign performance error:', err);
+              this.error = 'Unable to load campaign performance.';
+              this.analyticsBusy = false;
+            }
+          });
+        },
+        error: (err) => {
+          console.error('Submission trend error:', err);
+          this.error = 'Unable to load submission trends.';
+          this.analyticsBusy = false;
+        }
+      });
+    },
+    error: (err) => {
+      console.error('Analytics overview error:', err);
+      this.error = this.apiMessage(err);
+      this.analyticsBusy = false;
+    }
+  });
+}
+
+
+getTrendMax(): number {
+  if (!this.analyticsTrend.length) return 1;
+
+  return Math.max(
+    1,
+    ...this.analyticsTrend.map(item => item.count)
+  );
+}
+
+getTrendBarHeight(count: number): number {
+  return (count / this.getTrendMax()) * 100;
+}
+
+getCampaignBarWidth(count: number): number {
+  const max = Math.max(
+    1,
+    ...this.analyticsCampaigns.map(item => item.submissionCount)
+  );
+
+  return (count / max) * 100;
+}
+
+
+
+// LOAD EXISTING FORM FOR EDITING
   
 loadForm(): void {
   if (!this.formId) {
