@@ -23,6 +23,64 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiBaseUrl;
 
+
+  // BRAND AND MARKET OPTIONS
+
+  getOptions() {
+    return this.http.get<{
+      success: boolean;
+      brands: Array<{
+        id: string;
+        name: string;
+        isActive: number;
+      }>;
+      markets: Array<{
+        id: string;
+        name: string;
+        isActive: number;
+      }>;
+    }>(
+      `${this.base}/options`,
+      { withCredentials: true }
+    );
+  }
+
+  createOption(
+    type: 'brands' | 'markets',
+    name: string
+  ) {
+    return this.http.post<ApiMessageResponse>(
+      `${this.base}/options/${type}`,
+      { name },
+      { withCredentials: true }
+    );
+  }
+
+  updateOption(
+    type: 'brands' | 'markets',
+    id: string,
+    name: string
+  ) {
+    return this.http.put<ApiMessageResponse>(
+      `${this.base}/options/${type}/${encodeURIComponent(id)}`,
+      { name },
+      { withCredentials: true }
+    );
+  }
+
+  updateOptionStatus(
+    type: 'brands' | 'markets',
+    id: string,
+    isActive: boolean
+  ) {
+    return this.http.patch<ApiMessageResponse>(
+      `${this.base}/options/${type}/${encodeURIComponent(id)}/status`,
+      { isActive },
+      { withCredentials: true }
+    );
+  }
+
+
   // AUTHENTICATION
 
   session() {
@@ -84,6 +142,21 @@ export class ApiService {
       { withCredentials: true }
     );
   }
+  uploadBanner(file: File) {
+    const formData = new FormData();
+
+    formData.append('banner', file);
+
+    return this.http.post<{
+      success: boolean;
+      message: string;
+      bannerUrl: string;
+    }>(
+      `${this.base}/forms/banner`,
+      formData,
+      { withCredentials: true }
+    );
+  }
 
   publishForm(id: string) {
     return this.http.post<ApiMessageResponse>(
@@ -132,13 +205,21 @@ export class ApiService {
     );
   }
 
+
   // GET DELETED CAMPAIGNS
-  deletedForms() {
+  deletedForms(search = '') {
+    let params = new HttpParams();
+
+    if (search.trim()) {
+      params = params.set('search', search.trim());
+    }
+
     return this.http.get<{ success: boolean; forms: FormSummary[] }>(
       `${this.base}/forms/deleted`,
-      { withCredentials: true }
+      { params, withCredentials: true }
     );
   }
+
 
   // GET DELETED CAMPAIGN DETAILS
   deletedFormDetails(id: string) {

@@ -1,8 +1,46 @@
 const express = require('express');
 const { randomUUID } = require('crypto');
+const path = require('path');
+const multer = require('multer');
 const db = require('../config/db');
 const { requireAuth, requireAdmin } = require('../middleware/auth.middleware');
 const router = express.Router();
+// Campaign banner upload configuration
+const bannerStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, '..', 'uploads', 'campaign-banners'));
+  },
+
+  filename: (req, file, cb) => {
+    const extensions = {
+      'image/jpeg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp'
+    };
+
+    cb(null, `${randomUUID()}${extensions[file.mimetype]}`);
+  }
+});
+
+const bannerUpload = multer({
+  storage: bannerStorage,
+  limits: {
+    fileSize: 5 * 1024 * 1024
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(file.mimetype)) {
+      return cb(new Error('Only JPG, PNG, and WebP images are allowed.'));
+    }
+
+    cb(null, true);
+  }
+});
 console.log('FORMS ROUTES FILE LOADED');
 // All campaign routes require authentication.
 router.use(requireAuth);
@@ -45,11 +83,14 @@ function validateCampaign(body) {
   return null;
 }
 
+
 // GET /api/forms
-// List campaigns.
+// List campaigns with search and status filters.
 router.get('/', async (req, res) => {
   try {
-    const [rows] = await db.query(`
+    const { search = '', status = '' } = req.query;
+
+    let sql = `
       SELECT
         id,
         name,
@@ -66,21 +107,51 @@ router.get('/', async (req, res) => {
         updated_at AS updatedAt
       FROM forms
       WHERE deleted_at IS NULL
-      ORDER BY updated_at DESC
-    `);
+    `;
+
+    const params = [];
+
+    if (search.trim()) {
+      sql += `
+        AND (
+          name LIKE ?
+          OR brand LIKE ?
+          OR market LIKE ?
+        )
+      `;
+
+      const searchValue = `%${search.trim()}%`;
+      params.push(searchValue, searchValue, searchValue);
+    }
+
+    if (status.trim()) {
+      sql += ` AND status = ?`;
+      params.push(status.trim());
+    }
+
+    sql += ` ORDER BY updated_at DESC`;
+
+    const [rows] = await db.query(sql, params);
 
     res.json({ success: true, forms: rows });
   } catch (error) {
     console.error('List forms error:', error.message);
-    res.status(500).json({ success: false, message: 'Unable to retrieve campaigns.' });
+    res.status(500).json({
+      success: false,
+      message: 'Unable to retrieve campaigns.'
+    });
   }
 });
 
+
+
 // GET /api/forms/deleted
-// List soft-deleted campaigns for Admin users.
+// List soft-deleted campaigns for Admin users with search.
 router.get('/deleted', requireAdmin, async (req, res) => {
   try {
-    const [rows] = await db.query(`
+    const { search = '' } = req.query;
+
+    let sql = `
       SELECT
         id,
         name,
@@ -97,8 +168,27 @@ router.get('/deleted', requireAdmin, async (req, res) => {
         updated_at AS updatedAt
       FROM forms
       WHERE deleted_at IS NOT NULL
-      ORDER BY updated_at DESC
-    `);
+    `;
+
+    const params = [];
+
+    if (search.trim()) {
+      sql += `
+        AND (
+          name LIKE ?
+          OR brand LIKE ?
+          OR market LIKE ?
+          OR campaign_slug LIKE ?
+        )
+      `;
+
+      const searchValue = `%${search.trim()}%`;
+      params.push(searchValue, searchValue, searchValue, searchValue);
+    }
+
+    sql += ` ORDER BY updated_at DESC`;
+
+    const [rows] = await db.query(sql, params);
 
     res.json({
       success: true,
@@ -114,6 +204,7 @@ router.get('/deleted', requireAdmin, async (req, res) => {
     });
   }
 });
+
 
 // GET /api/forms/submissions
 // Retrieve submissions from all campaigns, including soft-deleted campaigns.
@@ -268,6 +359,46 @@ router.get('/:id', async (req, res) => {
     console.error('Get form error:', error.message);
     res.status(500).json({ success: false, message: 'Unable to retrieve campaign.' });
   }
+});
+
+// POST /api/forms/banner
+// Admin-only campaign banner upload.
+router.post('/banner', requireAdmin, (req, res) => {
+  bannerUpload.single('banner')(req, res, (error) => {
+    if (error) {
+      if (error instanceof multer.MulterError) {
+        if (error.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({
+            success: false,
+            message: 'Banner image must not exceed 5 MB.'
+          });
+        }
+
+        return res.status(400).json({
+          success: false,
+          message: 'Unable to upload banner image.'
+        });
+      }
+
+      return res.status(400).json({
+        success: false,
+        message: error.message || 'Invalid banner image.'
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select a banner image.'
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      message: 'Banner uploaded successfully.',
+      bannerUrl: `/uploads/campaign-banners/${req.file.filename}`
+    });
+  });
 });
 
 // POST /api/forms

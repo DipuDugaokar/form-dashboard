@@ -1,4 +1,4 @@
-
+import { environment } from '../../environments/environment';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -48,8 +48,13 @@ import { forkJoin } from 'rxjs';
   <div class="public-page-shell campaign-public-page">
 
     <div class="public-card campaign-public-card" *ngIf="publicForm">
-
-      <p class="eyebrow">CAMPAIGN FORM</p>
+      <!-- Campaign banner -->
+      <img
+        *ngIf="publicForm?.definition?.bannerImageUrl"
+        [src]="getBannerImageSrc(publicForm?.definition?.bannerImageUrl)"
+        alt="Campaign banner"
+        class="public-campaign-banner">
+      <!-- <p class="eyebrow">CAMPAIGN FORM</p> -->
 
       <h1>
         {{ publicForm?.definition?.heading || 'Book your test drive' }}
@@ -198,7 +203,7 @@ import { forkJoin } from 'rxjs';
       <!-- SIDEBAR -->
       <aside class="sidebar">
 
-        <a class="brand" routerLink="/admin/forms">
+        <a class="brand" routerLink="/admin/dashboard">   
           <span class="brand-mark">F</span>
           <span>FormFlow</span>
         </a>
@@ -208,7 +213,7 @@ import { forkJoin } from 'rxjs';
         <nav class="sidebar-nav" aria-label="Main navigation">
 
           <a
-            routerLink="/admin/forms"
+            routerLink="/admin/dashboard"
             routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }">
             <span>▦</span>
@@ -217,7 +222,8 @@ import { forkJoin } from 'rxjs';
 
           <a
             routerLink="/admin/forms"
-            routerLinkActive="active">
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
             <span>▤</span>
             Campaigns
           </a>
@@ -226,7 +232,7 @@ import { forkJoin } from 'rxjs';
             routerLink="/admin/forms/new"
             routerLinkActive="active">
             <span>＋</span>
-            Create Form
+            Create Campaign
           </a>
 
           <p class="sidebar-label">MANAGEMENT</p>
@@ -298,7 +304,7 @@ import { forkJoin } from 'rxjs';
           <ng-container [ngSwitch]="page">
 
             <!-- DASHBOARD -->
-            <section *ngSwitchCase="'forms'">
+            <section *ngSwitchCase="'dashboard'">
 
               <div class="page-head">
 
@@ -351,7 +357,189 @@ import { forkJoin } from 'rxjs';
 
               </div>
 
-              <!-- CAMPAIGN MANAGEMENT -->
+              <!-- CAMPAIGN STATUS OVERVIEW -->
+              <div class="dashboard-insights-grid">
+
+                <div class="panel dashboard-insight-card">
+                  <h2>Campaign Status Overview</h2>
+                  <p class="muted">Current campaign distribution</p>
+
+                  <div class="dashboard-status-row">
+                    <span>Drafts</span>
+                    <strong>{{ dashboardDraftCount }}</strong>
+                  </div>
+
+                  <div class="dashboard-status-track">
+                    <div
+                      class="dashboard-status-fill draft-fill"
+                      [style.width.%]="dashboardTotalCampaigns
+                        ? (dashboardDraftCount / dashboardTotalCampaigns) * 100
+                        : 0">
+                    </div>
+                  </div>
+
+                  <div class="dashboard-status-row">
+                    <span>Published</span>
+                    <strong>{{ dashboardPublishedCount }}</strong>
+                  </div>
+
+                  <div class="dashboard-status-track">
+                    <div
+                      class="dashboard-status-fill published-fill"
+                      [style.width.%]="dashboardTotalCampaigns
+                        ? (dashboardPublishedCount / dashboardTotalCampaigns) * 100
+                        : 0">
+                    </div>
+                  </div>
+
+                  <div class="dashboard-status-row">
+                    <span>Archived</span>
+                    <strong>{{ dashboardArchivedCount }}</strong>
+                  </div>
+
+                  <div class="dashboard-status-track">
+                    <div
+                      class="dashboard-status-fill archived-fill"
+                      [style.width.%]="dashboardTotalCampaigns
+                        ? (dashboardArchivedCount / dashboardTotalCampaigns) * 100
+                        : 0">
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- MONTHLY CAMPAIGN CREATION TREND -->
+              <div class="panel monthly-trend-panel">
+
+                <div class="panel-header">
+                  <div>
+                    <h2>Monthly Campaign Creation Trend</h2>
+                    <p class="muted">
+                      Campaigns created during the last six months
+                    </p>
+                  </div>
+                </div>
+
+                <div class="monthly-trend-chart">
+
+                  <div
+                    class="monthly-trend-column"
+                    *ngFor="let item of monthlyCampaignTrend">
+
+                    <strong>{{ item.count }}</strong>
+
+                    <div class="monthly-trend-bar-area">
+                      <div
+                        class="monthly-trend-bar"
+                        [style.height.%]="
+                          (item.count / maxMonthlyCampaignCount) * 100
+                        ">
+                      </div>
+                    </div>
+
+                    <span>{{ item.month }}</span>
+
+                  </div>
+
+                </div>
+
+                <p
+                  class="muted"
+                  *ngIf="!hasMonthlyCampaignData">
+                  No campaigns were created during this period.
+                </p>
+
+              </div>
+
+              <!-- RECENT CAMPAIGNS AND QUICK ACTIONS -->
+              <div class="dashboard-bottom-grid">
+
+                <div class="panel">
+                  <div class="panel-header">
+                    <div>
+                      <h2>Recently Updated Campaigns</h2>
+                      <p class="muted">Your five latest campaign updates</p>
+                    </div>
+
+                    <a routerLink="/admin/forms">View All</a>
+                  </div>
+
+                  <div *ngIf="recentCampaigns.length > 0; else noRecentCampaigns">
+
+                    <div
+                      class="recent-campaign-row"
+                      *ngFor="let campaign of recentCampaigns">
+
+                      <div>
+                        <strong>{{ campaign.name }}</strong>
+                        <p class="muted">
+                          {{ campaign.brand }} / {{ campaign.market }}
+                        </p>
+                      </div>
+
+                      <div class="recent-campaign-meta">
+                        <span class="status" [ngClass]="campaign.status">
+                          {{ campaign.status }}
+                        </span>
+
+                        <small>{{ campaign.updatedAt | date:'mediumDate' }}</small>
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                  <ng-template #noRecentCampaigns>
+                    <div class="empty">No campaigns available yet.</div>
+                  </ng-template>
+                </div>
+
+                <div class="panel dashboard-quick-actions">
+                  <h2>Quick Actions</h2>
+                  <p class="muted">Quick access to frequently used features</p>
+
+                  <a routerLink="/admin/forms/new" class="secondary">
+                    ＋ Create New Campaign
+                  </a>
+
+                  <a routerLink="/admin/forms" class="secondary">
+                    ▤ Manage Campaigns
+                  </a>
+
+                  <a routerLink="/admin/analytics" class="secondary">
+                    ▥ View Analytics
+                  </a>
+
+                  <a routerLink="/admin/submissions" class="secondary">
+                    ▣ View Submissions
+                  </a>
+                </div>
+
+              </div>
+
+              </section>
+
+              <!-- CAMPAIGNS PAGE -->
+              <section *ngSwitchCase="'forms'">
+
+                <div class="page-head">
+                  <div>
+                    <p class="eyebrow">MANAGEMENT</p>
+                    <h1>Campaigns</h1>
+                    <p class="muted">
+                      View, search and manage your campaign forms.
+                    </p>
+                  </div>
+
+                  <a
+                    class="primary link-button"
+                    routerLink="/admin/forms/new">
+                    ＋ Create Campaign
+                  </a>
+                </div>
+
+                <!-- CAMPAIGN MANAGEMENT -->
                 <div class="section-heading">
 
                   <div>
@@ -381,6 +569,7 @@ import { forkJoin } from 'rxjs';
                   <option value="draft">Draft</option>
                   <option value="published">Published</option>
                   <option value="archived">Archived</option>
+                  <option value="deleted">Deleted</option>
 
                 </select>
 
@@ -660,10 +849,10 @@ import { forkJoin } from 'rxjs';
 
                 </div>
 
-  <!-- Empty state -->
-  <div class="empty" *ngIf="deletedForms.length === 0">
-    No deleted campaigns found.
-  </div>
+                <!-- Empty state -->
+                <div class="empty" *ngIf="deletedForms.length === 0">
+                  No deleted campaigns found.
+                </div>
 
 <!-- DELETED CAMPAIGN DETAILS POPUP -->
 <div
@@ -732,8 +921,6 @@ import { forkJoin } from 'rxjs';
     <h3>Form Version History</h3>
 
     <div *ngIf="deletedFormVersions.length > 0">
-
-
 <div
   class="deleted-version-card"
   *ngFor="let version of deletedFormVersions">
@@ -1342,12 +1529,22 @@ import { forkJoin } from 'rxjs';
 
                   <label>
                     Brand
-                    <input formControlName="brand" placeholder="Brand Name">
+                    <select formControlName="brand">
+                      <option value="">Select Brand</option>
+                      <option *ngFor="let brand of builderBrands" [value]="brand.name">
+                        {{ brand.name }}
+                      </option>
+                    </select>
                   </label>
 
                   <label>
                     Market
-                    <input formControlName="market" placeholder="Market Name">
+                    <select formControlName="market">
+                      <option value="">Select Market</option>
+                      <option *ngFor="let market of builderMarkets" [value]="market.name">
+                        {{ market.name }}
+                      </option>
+                    </select>
                   </label>
 
                   <label>
@@ -1359,6 +1556,42 @@ import { forkJoin } from 'rxjs';
 
                 </div>
 
+                <!-- CAMPAIGN BANNER -->
+                <h2 class="builder-section-heading">Campaign banner</h2>
+
+                <div class="banner-upload-section">
+
+                  <label>
+                    Upload banner image
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      (change)="onBannerSelected($event)"
+                      [disabled]="bannerUploading">
+                  </label>
+
+                  <p class="muted">
+                    Supported formats: JPG, PNG, WebP. Maximum file size: 5 MB.
+                  </p>
+
+                  <p class="muted" *ngIf="bannerUploading">
+                    Uploading banner...
+                  </p>
+
+                  <div class="banner-preview" *ngIf="bannerImageUrl">
+                    <img
+                      [src]="getBannerImageSrc(bannerImageUrl)"
+                      alt="Campaign banner preview">
+
+                    <button
+                      type="button"
+                      class="danger"
+                      (click)="removeBanner()">
+                      Remove banner
+                    </button>
+                  </div>
+
+                </div>
                 <!-- FORM CONTENT -->
                 <h2 class="builder-section-heading">Form content</h2>
 
@@ -1921,18 +2154,18 @@ import { forkJoin } from 'rxjs';
       </option>
 
     </select>
-<!-- CAMPAIGN STATUS FILTER -->
-<select
-  aria-label="Filter submissions by status"
-  [(ngModel)]="selectedSubmissionStatus">
+    <!-- CAMPAIGN STATUS FILTER -->
+    <select
+      aria-label="Filter submissions by status"
+      [(ngModel)]="selectedSubmissionStatus">
 
-  <option value="all">All statuses</option>
-  <option value="active">Active campaigns</option>
-  <option value="deleted">Deleted campaigns</option>
+      <option value="all">All statuses</option>
+      <option value="active">Active campaigns</option>
+      <option value="deleted">Deleted campaigns</option>
 
-</select>
+    </select>
 
-        <label>
+    <label>
       From date
       <input
         type="date"
@@ -2278,6 +2511,288 @@ import { forkJoin } from 'rxjs';
   <p class="error" *ngIf="error">{{ error }}</p>
 
 </section>
+
+
+<!-- BRAND AND MARKET MANAGEMENT -->
+<section class="options-page" *ngSwitchCase="'options'">
+
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">CONFIGURATION</p>
+      <h1>Brand & Market Management</h1>
+      <p class="muted">
+        Manage the Brands and Markets available when creating campaigns.
+      </p>
+    </div>
+  </div>
+
+  <!-- ADMIN ACCESS -->
+  <ng-container *ngIf="user?.role === 'Admin'; else optionsAccessDenied">
+
+    <div class="notice">
+      <strong>Important:</strong>
+      Options already used by campaigns cannot be renamed.
+      Deactivate options instead of deleting them.
+    </div>
+
+    <p class="error" *ngIf="error">{{ error }}</p>
+    <p class="success" *ngIf="message">{{ message }}</p>
+
+    <div class="panel" *ngIf="optionLoading">
+      Loading Brand and Market options...
+    </div>
+
+    <ng-container *ngIf="!optionLoading">
+
+      <!-- BRAND MANAGEMENT -->
+      <div class="panel options-management-card">
+
+        <div class="section-heading">
+          <div>
+            <h2>Brands</h2>
+            <p>Manage available vehicle brands.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input
+            type="text"
+            placeholder="Enter new brand name"
+            aria-label="New brand name"
+            [(ngModel)]="newBrandName">
+
+          <button
+            type="button"
+            class="primary"
+            (click)="addOption('brands')"
+            [disabled]="optionSaving || !newBrandName.trim()">
+            + Add Brand
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Brand Name</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let brand of brands">
+
+                <td>
+                  <ng-container
+                    *ngIf="
+                      editingOptionType === 'brands' &&
+                      editingOptionId === brand.id;
+                      else brandNameDisplay
+                    ">
+                    <input
+                      type="text"
+                      [(ngModel)]="editingOptionName"
+                      aria-label="Edit brand name">
+                  </ng-container>
+
+                  <ng-template #brandNameDisplay>
+                    <strong>{{ brand.name }}</strong>
+                  </ng-template>
+                </td>
+
+                <td>
+                  <span
+                    [class.deleted-badge]="brand.isActive !== 1">
+                    {{ brand.isActive === 1 ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  <ng-container
+                    *ngIf="
+                      editingOptionType === 'brands' &&
+                      editingOptionId === brand.id;
+                      else brandActions
+                    ">
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="saveOptionEdit()"
+                      [disabled]="optionSaving">
+                      Save
+                    </button>
+
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="cancelEditOption()">
+                      Cancel
+                    </button>
+                  </ng-container>
+
+                  <ng-template #brandActions>
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="startEditOption('brands', brand)"
+                      [disabled]="optionSaving">
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="toggleOptionStatus('brands', brand)"
+                      [disabled]="optionSaving">
+                      {{ brand.isActive === 1 ? 'Deactivate' : 'Activate' }}
+                    </button>
+                  </ng-template>
+                </td>
+
+              </tr>
+
+              <tr *ngIf="brands.length === 0">
+                <td colspan="3">No brands available.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- MARKET MANAGEMENT -->
+      <div class="panel options-management-card">
+
+        <div class="section-heading">
+          <div>
+            <h2>Markets</h2>
+            <p>Manage the countries and markets available for campaigns.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input
+            type="text"
+            placeholder="Enter new market name"
+            aria-label="New market name"
+            [(ngModel)]="newMarketName">
+
+          <button
+            type="button"
+            class="primary"
+            (click)="addOption('markets')"
+            [disabled]="optionSaving || !newMarketName.trim()">
+            + Add Market
+          </button>
+        </div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Market Name</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let market of markets">
+
+                <td>
+                  <ng-container
+                    *ngIf="
+                      editingOptionType === 'markets' &&
+                      editingOptionId === market.id;
+                      else marketNameDisplay
+                    ">
+                    <input
+                      type="text"
+                      [(ngModel)]="editingOptionName"
+                      aria-label="Edit market name">
+                  </ng-container>
+
+                  <ng-template #marketNameDisplay>
+                    <strong>{{ market.name }}</strong>
+                  </ng-template>
+                </td>
+
+                <td>
+                  <span
+                    [class.deleted-badge]="market.isActive !== 1">
+                    {{ market.isActive === 1 ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td>
+                  <ng-container
+                    *ngIf="
+                      editingOptionType === 'markets' &&
+                      editingOptionId === market.id;
+                      else marketActions
+                    ">
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="saveOptionEdit()"
+                      [disabled]="optionSaving">
+                      Save
+                    </button>
+
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="cancelEditOption()">
+                      Cancel
+                    </button>
+                  </ng-container>
+
+                  <ng-template #marketActions>
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="startEditOption('markets', market)"
+                      [disabled]="optionSaving">
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      class="secondary"
+                      (click)="toggleOptionStatus('markets', market)"
+                      [disabled]="optionSaving">
+                      {{ market.isActive === 1 ? 'Deactivate' : 'Activate' }}
+                    </button>
+                  </ng-template>
+                </td>
+
+              </tr>
+
+              <tr *ngIf="markets.length === 0">
+                <td colspan="3">No markets available.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </ng-container>
+
+  </ng-container>
+
+  <ng-template #optionsAccessDenied>
+    <div class="panel">
+      <h2>Admin access required</h2>
+      <p class="muted">
+        Only administrators can manage Brand and Market options.
+      </p>
+    </div>
+  </ng-template>
+
+</section>
+
           </ng-container>
 
         </main>
@@ -2303,6 +2818,30 @@ export class AdminPageComponent implements OnInit {
   page = 'forms';
   formId = '';
 
+  // BRAND AND MARKET MANAGEMENT
+
+  brands: Array<{
+    id: string;
+    name: string;
+    isActive: number;
+  }> = [];
+
+  markets: Array<{
+    id: string;
+    name: string;
+    isActive: number;
+  }> = [];
+
+  optionLoading = false;
+  optionSaving = false;
+
+  newBrandName = '';
+  newMarketName = '';
+
+  editingOptionType: 'brands' | 'markets' | null = null;
+  editingOptionId = '';
+  editingOptionName = '';
+
   user: SessionUser | null = null;
 
   get isAdmin(): boolean {
@@ -2321,6 +2860,94 @@ export class AdminPageComponent implements OnInit {
     definition?: FormDefinition;
     campaignDeleted?: boolean;
   }> = [];
+
+  get recentCampaigns(): FormSummary[] {
+    return [...this.forms]
+      .sort(
+        (a, b) =>
+          new Date(b.updatedAt).getTime() -
+          new Date(a.updatedAt).getTime()
+      )
+      .slice(0, 5);
+  }
+
+  get monthlyCampaignTrend(): { month: string; count: number }[] {
+    const now = new Date();
+
+    const months = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(
+        now.getFullYear(),
+        now.getMonth() - (5 - index),
+        1
+      );
+
+      return {
+        year: date.getFullYear(),
+        monthIndex: date.getMonth(),
+        month: date.toLocaleDateString('en-US', {
+          month: 'short',
+          year: '2-digit'
+        }),
+        count: 0
+      };
+    });
+
+    const campaigns = [
+      ...this.forms,
+      ...(this.archivedForms || [])
+    ];
+
+    campaigns.forEach(campaign => {
+      if (!campaign.createdAt) {
+        return;
+      }
+
+      const createdDate = new Date(campaign.createdAt);
+
+      if (Number.isNaN(createdDate.getTime())) {
+        return;
+      }
+
+      const matchingMonth = months.find(
+        month =>
+          month.year === createdDate.getFullYear() &&
+          month.monthIndex === createdDate.getMonth()
+      );
+
+      if (matchingMonth) {
+        matchingMonth.count++;
+      }
+    });
+
+    return months.map(({ month, count }) => ({ month, count }));
+  }
+
+get maxMonthlyCampaignCount(): number {
+  return Math.max(
+    1,
+    ...this.monthlyCampaignTrend.map(item => item.count)
+  );
+}
+
+get hasMonthlyCampaignData(): boolean {
+  return this.monthlyCampaignTrend.some(item => item.count > 0);
+}
+
+get dashboardTotalCampaigns(): number {
+  return this.forms.length + this.archivedForms.length;
+}
+
+get dashboardDraftCount(): number {
+  return this.countByStatus('draft');
+}
+
+get dashboardPublishedCount(): number {
+  return this.countByStatus('published');
+}
+
+get dashboardArchivedCount(): number {
+  return this.archivedForms.length;
+}
 
   deletedForms: FormSummary[] = [];
   archivedForms: FormSummary[] = [];
@@ -2452,6 +3079,23 @@ export class AdminPageComponent implements OnInit {
   thankYouMessage: ['']
   });
 
+  // Campaign banner
+  bannerImageUrl = '';
+  bannerUploading = false;
+
+  getBannerImageSrc(url: string | null | undefined): string {
+    if (!url) {
+      return '';
+    }
+
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+
+    const backendBaseUrl = environment.apiBaseUrl.replace(/\/api\/?$/, '');
+    return `${backendBaseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+  }
+
   publicFormGroup: FormGroup = this.fb.group({});
 
 
@@ -2468,7 +3112,7 @@ export class AdminPageComponent implements OnInit {
         this.user = user;
 
         if (user) {
-          this.router.navigateByUrl('/admin/forms');
+          this.router.navigateByUrl('/admin/dashboard');
         }
 
       });
@@ -2479,7 +3123,7 @@ export class AdminPageComponent implements OnInit {
     // Protected routes are checked by authGuard.
     this.user = this.auth.getCurrentUser();
 
-    if (this.page === 'forms') {
+    if (this.page === 'forms' || this.page === 'dashboard') {
       this.loadForms();
     }
 
@@ -2489,6 +3133,10 @@ export class AdminPageComponent implements OnInit {
 
     if (this.page === 'analytics') {
       this.loadAnalytics();
+    }
+
+    if (this.page === 'options' || this.page === 'builder') {
+      this.loadOptions();
     }
 
     if (this.page === 'builder' && this.formId) {
@@ -2508,6 +3156,161 @@ export class AdminPageComponent implements OnInit {
     }
 
   }
+
+  // LOAD BRAND AND MARKET OPTIONS
+  loadOptions(): void {
+    this.optionLoading = true;
+    this.error = '';
+
+    this.api.getOptions().subscribe({
+      next: response => {
+        this.brands = response.brands || [];
+        this.markets = response.markets || [];
+        this.optionLoading = false;
+      },
+      error: err => {
+        this.error = this.apiMessage(err);
+        this.optionLoading = false;
+      }
+    });
+    
+  }
+
+
+// ACTIVE OPTIONS FOR THE CAMPAIGN BUILDER
+get builderBrands() {
+  const selectedBrand = this.builderForm.get('brand')?.value;
+
+  return this.brands.filter(
+    brand => brand.isActive === 1 || brand.name === selectedBrand
+  );
+}
+
+get builderMarkets() {
+  const selectedMarket = this.builderForm.get('market')?.value;
+
+  return this.markets.filter(
+    market => market.isActive === 1 || market.name === selectedMarket
+  );
+}
+
+
+  // ADD A BRAND OR MARKET
+  addOption(type: 'brands' | 'markets'): void {
+    const name = (
+      type === 'brands' ? this.newBrandName : this.newMarketName
+    ).trim();
+
+    if (!name) {
+      this.error = 'Please enter a name.';
+      return;
+    }
+
+    this.optionSaving = true;
+    this.error = '';
+    this.message = '';
+
+    this.api.createOption(type, name).subscribe({
+      next: response => {
+        if (type === 'brands') {
+          this.newBrandName = '';
+        } else {
+          this.newMarketName = '';
+        }
+
+        this.message = response.message || 'Option added successfully.';
+        this.optionSaving = false;
+        this.loadOptions();
+      },
+      error: err => {
+        this.error = this.apiMessage(err);
+        this.optionSaving = false;
+      }
+    });
+  }
+
+  // START EDITING AN OPTION
+  startEditOption(
+    type: 'brands' | 'markets',
+    option: { id: string; name: string }
+  ): void {
+    this.editingOptionType = type;
+    this.editingOptionId = option.id;
+    this.editingOptionName = option.name;
+    this.error = '';
+    this.message = '';
+  }
+
+  // CANCEL OPTION EDITING
+  cancelEditOption(): void {
+    this.editingOptionType = null;
+    this.editingOptionId = '';
+    this.editingOptionName = '';
+  }
+
+  // SAVE OPTION CHANGES
+  saveOptionEdit(): void {
+    if (!this.editingOptionType || !this.editingOptionId) {
+      return;
+    }
+
+    const name = this.editingOptionName.trim();
+
+    if (!name) {
+      this.error = 'Please enter a name.';
+      return;
+    }
+
+    this.optionSaving = true;
+    this.error = '';
+    this.message = '';
+
+    this.api.updateOption(
+      this.editingOptionType,
+      this.editingOptionId,
+      name
+    ).subscribe({
+      next: response => {
+        this.message = response.message || 'Option updated successfully.';
+        this.optionSaving = false;
+        this.cancelEditOption();
+        this.loadOptions();
+      },
+      error: err => {
+        this.error = this.apiMessage(err);
+        this.optionSaving = false;
+      }
+    });
+  }
+
+  // ACTIVATE OR DEACTIVATE AN OPTION
+  toggleOptionStatus(
+    type: 'brands' | 'markets',
+    option: { id: string; isActive: number }
+  ): void {
+    const newStatus = option.isActive !== 1;
+
+    this.optionSaving = true;
+    this.error = '';
+    this.message = '';
+
+    this.api.updateOptionStatus(
+      type,
+      option.id,
+      newStatus
+    ).subscribe({
+      next: response => {
+        this.message = response.message || 'Option status updated.';
+        this.optionSaving = false;
+        this.loadOptions();
+      },
+      error: err => {
+        this.error = this.apiMessage(err);
+        this.optionSaving = false;
+      }
+    });
+  }
+
 
   // GET SUBMISSION FIELD LABEL
   getSubmissionFieldLabel(
@@ -3162,9 +3965,36 @@ loadForms(): void {
   this.busy = true;
   this.error = '';
 
+  // If Deleted is selected, fetch only soft-deleted campaigns
+  if (this.status === 'deleted') {
+    this.forms = [];
+    this.archivedForms = [];
+
+    if (!this.isAdmin) {
+      this.deletedForms = [];
+      this.busy = false;
+      return;
+    }
+
+    this.api.deletedForms(this.search).subscribe({
+      next: response => {
+        this.deletedForms = response.forms || [];
+        this.busy = false;
+      },
+      error: err => {
+        this.deletedForms = [];
+        this.error = this.apiMessage(err);
+        this.busy = false;
+      }
+    });
+
+    return;
+  }
+
+  // Fetch active and archived campaigns
   this.api.forms(this.search, this.status).subscribe({
     next: response => {
-      const allForms: FormSummary[] = response.forms.map((item: any) => ({
+      const allForms: FormSummary[] = (response.forms || []).map((item: any) => ({
         id: item.id,
         name: item.name,
         brand: item.brand,
@@ -3178,24 +4008,27 @@ loadForms(): void {
         publishedVersion: item.publishedVersion ?? item.published_version
       }));
 
-      // Keep Draft and Published campaigns in the active list
       this.forms = allForms.filter(
         form => form.status !== 'archived'
       );
 
-      // Keep Archived campaigns in a separate list
       this.archivedForms = allForms.filter(
         form => form.status === 'archived'
       );
 
-      // Load soft-deleted campaigns for Admin users
-      this.loadDeletedForms();
+      // Show deleted campaigns only when All status is selected
+      if (this.status === '') {
+        this.loadDeletedForms();
+      } else {
+        this.deletedForms = [];
+      }
 
       this.busy = false;
     },
     error: err => {
       this.forms = [];
       this.archivedForms = [];
+      this.deletedForms = [];
       this.error = this.apiMessage(err);
       this.busy = false;
     }
@@ -3209,7 +4042,7 @@ loadDeletedForms(): void {
     return;
   }
 
-  this.api.deletedForms().subscribe({
+  this.api.deletedForms(this.search).subscribe({
     next: response => {
       this.deletedForms = response.forms || [];
     },
@@ -3295,7 +4128,6 @@ private formatAnalyticsDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-// ADD THIS METHOD IMMEDIATELY BELOW
 formatAnalyticsDateForInput(): string {
   return this.formatAnalyticsDate(new Date());
 }
@@ -3448,6 +4280,7 @@ loadForm(): void {
       });
 
       this.fields = item.definition?.fields || this.fields;
+      this.bannerImageUrl = item.definition?.bannerImageUrl || '';
 
       this.error = '';
       this.message = '';
@@ -3488,6 +4321,7 @@ loadPreviewForm(): void {
       });
 
       this.fields = form.definition?.fields || [];
+      this.bannerImageUrl = form.definition?.bannerImageUrl || '';
 
       this.error = '';
       this.message = '';
@@ -3527,10 +4361,8 @@ login(): void {
 
       this.busy = false;
       this.user = user;
-
       this.loginForm.reset();
-
-      this.router.navigateByUrl('/admin/forms');
+      this.router.navigateByUrl('/admin/dashboard');
 
     },
 
@@ -3665,8 +4497,7 @@ login(): void {
     this.fields = copy;
   }
 
-  // SAVE FORM LOCALLY
-
+// SAVE FORM
   
 saveForm(onSaved?: () => void): void {
   if (this.builderForm.invalid) {
@@ -3694,6 +4525,7 @@ saveForm(onSaved?: () => void): void {
       body: v.body || '',
       ctaText: v.ctaText!,
       thankYouMessage: v.thankYouMessage || '',
+      bannerImageUrl: this.bannerImageUrl,
       fields: this.fields
     }
   };
@@ -3723,9 +4555,56 @@ saveForm(onSaved?: () => void): void {
   });
 }
 
-  // PUBLISH FORM LOCALLY
+// Upload campaign banner image
+onBannerSelected(event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
 
-  
+  if (!file) {
+    return;
+  }
+
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+  if (!allowedTypes.includes(file.type)) {
+    this.error = 'Please select a JPG, PNG, or WebP image.';
+    input.value = '';
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    this.error = 'Banner image must not exceed 5 MB.';
+    input.value = '';
+    return;
+  }
+
+  this.bannerUploading = true;
+  this.error = '';
+  this.message = '';
+
+  this.api.uploadBanner(file).subscribe({
+    next: response => {
+      this.bannerImageUrl = response.bannerUrl;
+      this.bannerUploading = false;
+      this.message = 'Banner uploaded successfully.';
+      input.value = '';
+    },
+    error: err => {
+      this.error = this.apiMessage(err);
+      this.bannerUploading = false;
+      input.value = '';
+    }
+  });
+}
+
+// Remove selected campaign banner
+removeBanner(): void {
+  this.bannerImageUrl = '';
+  this.message = 'Banner removed. Save the draft to apply this change.';
+  this.error = '';
+}
+
+// PUBLISH FORM
 publish(): void {
   if (!this.isAdmin) {
     this.error = 'Only Admin users can publish campaigns.';
@@ -3756,9 +4635,7 @@ publish(): void {
   });
 }
 
- // PREVIEW
-
-
+// PREVIEW
 preview(): void {
   if (this.builderForm.invalid) {
     this.builderForm.markAllAsTouched();
@@ -3779,7 +4656,6 @@ preview(): void {
     );
   });
 }
-
 
   routerBackToBuilder(): void {
 

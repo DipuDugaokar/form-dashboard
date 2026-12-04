@@ -39,6 +39,7 @@ export interface FormDefinition {
   body: string;
   ctaText: string;
   thankYouMessage: string;
+  bannerImageUrl?: string;
   fields: FormField[];
 }
 

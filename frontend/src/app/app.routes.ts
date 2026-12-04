@@ -11,6 +11,12 @@ export const routes: Routes = [
     data: { page: 'login' }
   },
 
+  {
+    path: 'admin/dashboard',
+    component: AdminPageComponent,
+    canActivate: [authGuard],
+    data: { page: 'dashboard' }
+  },
   // Protected dashboard and campaign routes
   {
     path: 'admin/forms',
@@ -54,6 +60,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     data: { page: 'submissions' }
   },
+  {
+    path: 'admin/options',
+    component: AdminPageComponent,
+    canActivate: [authGuard],
+    data: { page: 'options' }
+  },
 
   // Public campaign form - no Admin login required
   {
@@ -65,10 +77,10 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'admin/forms'
+    redirectTo: 'admin/dashboard'
   },
   {
     path: '**',
-    redirectTo: 'admin/forms'
+    redirectTo: 'admin/dashboard'
   }
 ];
