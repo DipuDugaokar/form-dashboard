@@ -168,6 +168,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   margin: 0 auto;
 }
 
+
+/* SUMMARY CARDS - REFINED STYLE */
+
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -178,9 +181,16 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 .summary-card {
   background: #ffffff;
   border: 1px solid #e9edf3;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 22px;
-  box-shadow: 0 3px 12px rgba(20, 35, 60, 0.03);
+  min-height: 165px;
+  box-shadow: 0 3px 12px rgba(20, 35, 60, 0.04);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.summary-card:hover {
+  border-color: #d5dfef;
+  box-shadow: 0 7px 20px rgba(20, 35, 60, 0.08);
 }
 
 .summary-card p {
@@ -192,6 +202,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 .summary-card h2 {
   color: #172033;
   font-size: 29px;
+  font-weight: 600;
   margin: 0 0 7px;
 }
 
@@ -208,9 +219,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   justify-content: center;
   border-radius: 10px;
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
+/* Icon colours */
 .summary-icon.blue {
   background: #e9f0ff;
   color: #4776e6;
@@ -230,6 +242,20 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   background: #f0eaff;
   color: #8055cc;
 }
+
+/* Responsive layout */
+@media (max-width: 900px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 .section-heading {
   margin: 10px 0 18px;
@@ -1393,5 +1419,1452 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 
   .campaign-performance-info .muted {
     margin-left: 0;
+  }
+}
+
+/* ======================================
+   CAMPAIGN TABLE DESIGN REFINEMENT
+====================================== */
+
+.campaign-management-table {
+  width: 100%;
+  min-width: 950px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.campaign-management-table thead th {
+  background: #f7f9fc;
+  color: #68758a;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-align: left;
+  padding: 15px 16px;
+  border-bottom: 1px solid #e9edf3;
+  white-space: nowrap;
+}
+
+.campaign-management-table tbody td {
+  padding: 16px;
+  color: #46546a;
+  border-bottom: 1px solid #edf0f4;
+  vertical-align: middle;
+  line-height: 1.5;
+}
+
+.campaign-management-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.campaign-management-table tbody tr:hover {
+  background: #f9fbfe;
+}
+
+.campaign-management-table td strong {
+  display: block;
+  color: #25354a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.campaign-management-table td small {
+  display: block;
+  color: #929bad;
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+/* Campaign action buttons */
+.campaign-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 290px;
+}
+
+.campaign-actions a,
+.campaign-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.campaign-actions a {
+  background: #edf3ff;
+  color: #315da8;
+}
+
+.campaign-actions a:hover {
+  background: #e0eaff;
+}
+
+.campaign-actions button.secondary {
+  background: #edf1f6;
+  color: #40516a;
+  border: 1px solid #e2e7ef;
+}
+
+.campaign-actions button.danger {
+  background: #fff0ef;
+  color: #a22e27;
+  border: 1px solid #f8dedd;
+}
+
+.campaign-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Campaign status labels */
+.campaign-management-table .status {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Responsive table scrolling */
+.table-wrap {
+  overflow-x: auto;
+}
+
+@media (max-width: 768px) {
+  .campaign-management-table {
+    min-width: 850px;
+  }
+}
+
+/* ======================================
+   FORMFLOW - SECTION HEADER REFINEMENT
+====================================== */
+
+/* Campaign section panels */
+.panel {
+  border: 1px solid #e4e9f0;
+  border-radius: 13px;
+  padding: 24px;
+  margin-top: 24px;
+  box-shadow: 0 3px 14px rgba(29, 44, 61, 0.04);
+}
+
+/* Section header layout */
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+/* Section title */
+.panel-header h2 {
+  color: #25354a;
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 5px;
+}
+
+/* Section description */
+.panel-header .muted {
+  color: #7b8798;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Campaign count badges */
+.panel-header > .status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #edf3ff;
+  color: #315da8;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Responsive headers */
+@media (max-width: 600px) {
+  .panel-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .panel {
+    padding: 18px;
+  }
+}
+
+/* ======================================
+   CAMPAIGN SEARCH AND FILTER TOOLBAR
+====================================== */
+
+.toolbar.panel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-bottom: 22px;
+  margin-top: 20px;
+  background: #ffffff;
+  border: 1px solid #e4e9f0;
+  border-radius: 13px;
+  box-shadow: 0 3px 12px rgba(29, 44, 61, 0.04);
+}
+
+/* Campaign search input */
+.toolbar.panel input {
+  flex: 1;
+  min-width: 180px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #25354a;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.toolbar.panel input::placeholder {
+  color: #9aa5b5;
+}
+
+.toolbar.panel input:focus {
+  border-color: #4776e6;
+  box-shadow: 0 0 0 3px rgba(71, 118, 230, 0.10);
+}
+
+/* Campaign status filter */
+.toolbar.panel select {
+  min-width: 155px;
+  height: 42px;
+  padding: 0 32px 0 12px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #40516a;
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+}
+
+.toolbar.panel select:focus {
+  border-color: #4776e6;
+  box-shadow: 0 0 0 3px rgba(71, 118, 230, 0.10);
+}
+
+/* Refresh button */
+.toolbar.panel button.secondary {
+  min-height: 42px;
+  padding: 0 17px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #edf3ff;
+  color: #315da8;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.toolbar.panel button.secondary:hover {
+  background: #e0eaff;
+}
+
+/* Mobile layout */
+@media (max-width: 650px) {
+  .toolbar.panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar.panel input,
+  .toolbar.panel select,
+  .toolbar.panel button {
+    width: 100%;
+  }
+}
+
+/* ======================================
+   FORMFLOW - FORM BUILDER REFINEMENT
+====================================== */
+
+/* Form builder container */
+.builder {
+  padding: 28px;
+  background: #ffffff;
+}
+
+/* Main section headings */
+.builder-section-heading {
+  color: #25354a;
+  font-size: 17px;
+  font-weight: 600;
+  margin: 28px 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.builder-section-heading:first-of-type {
+  margin-top: 0;
+}
+
+/* Form labels */
+.builder > label,
+.builder .two-col > label {
+  display: block;
+  color: #40516a;
+  font-size: 12px;
+  font-weight: 550;
+  margin-bottom: 16px;
+}
+
+/* Form inputs */
+.builder input:not([type="checkbox"]),
+.builder select,
+.builder textarea {
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #25354a;
+  font-size: 13px;
+  padding: 11px 12px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.builder input:not([type="checkbox"]):focus,
+.builder select:focus,
+.builder textarea:focus {
+  border-color: #4776e6;
+  box-shadow: 0 0 0 3px rgba(71, 118, 230, 0.10);
+}
+
+/* Form field section */
+.builder .section-title {
+  margin-top: 30px;
+  margin-bottom: 18px;
+}
+
+/* Add field toolbar */
+.field-add-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.field-add-toolbar select {
+  min-width: 220px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  color: #40516a;
+  background: #ffffff;
+  font-size: 13px;
+}
+
+/* Individual field cards */
+.builder-field-card {
+  display: block;
+  padding: 20px;
+  margin: 16px 0;
+  border: 1px solid #e5eaf2;
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+
+.builder-field-card h3 {
+  color: #25354a;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 18px;
+}
+
+.builder-field-card .field-editor-content {
+  width: 100%;
+}
+
+.builder-field-card .required-setting {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 0 0;
+  color: #526176;
+  font-size: 12px;
+}
+
+.builder-field-card .required-setting input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.builder-field-card .field-actions {
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e9edf3;
+}
+
+/* Builder footer actions */
+.builder-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #edf0f4;
+}
+
+.builder-footer-actions button {
+  min-width: 125px;
+  min-height: 40px;
+}
+
+.builder-footer-actions .primary {
+  background: #193c67;
+  color: #ffffff;
+}
+
+.builder-footer-actions .secondary {
+  background: #edf1f6;
+  color: #25354a;
+}
+
+/* Mobile layout */
+@media (max-width: 650px) {
+  .builder {
+    padding: 18px;
+  }
+
+  .field-add-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .field-add-toolbar select,
+  .field-add-toolbar button {
+    width: 100%;
+  }
+
+  .builder-footer-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .builder-footer-actions button {
+    width: 100%;
+  }
+}
+
+/* ======================================
+   FORMFLOW - ADMIN FORM PREVIEW
+====================================== */
+
+.admin-preview-card {
+  max-width: 680px;
+  margin: 28px auto;
+  padding: 36px;
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(29, 44, 61, 0.06);
+}
+
+/* Preview heading */
+.admin-preview-card h2 {
+  color: #172b4d;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+
+/* Preview description */
+.admin-preview-card > p {
+  color: #68758a;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 28px;
+}
+
+/* Preview field spacing */
+.admin-preview-card .preview-field {
+  margin: 0 0 22px;
+}
+
+/* Field labels */
+.admin-preview-card .preview-field > label:not(.consent) {
+  display: block;
+  color: #34445b;
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+
+.admin-preview-card .preview-field > label b {
+  color: #d04444;
+  margin-left: 3px;
+}
+
+/* Input controls */
+.admin-preview-card input:not([type="checkbox"]):not([type="radio"]),
+.admin-preview-card select,
+.admin-preview-card textarea {
+  display: block;
+  width: 100%;
+  min-height: 43px;
+  padding: 11px 13px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #34445b;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.admin-preview-card textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.admin-preview-card input::placeholder,
+.admin-preview-card textarea::placeholder {
+  color: #a0aaba;
+}
+
+/* Radio and checkbox options */
+.admin-preview-card .choice-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 0;
+  color: #526176;
+  font-size: 13px;
+}
+
+.admin-preview-card .choice-option input,
+.admin-preview-card .consent input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #315da8;
+}
+
+/* Consent statement */
+.admin-preview-card .consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #526176;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Preview CTA */
+.admin-preview-card .preview-submit-button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 8px;
+  background: #193c67;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+/* Back button */
+section[ng-reflect-ng-switch-case="preview"] > button.secondary {
+  display: block;
+  margin: 0 auto 25px;
+}
+
+/* Mobile preview */
+@media (max-width: 600px) {
+  .admin-preview-card {
+    margin: 20px 0;
+    padding: 22px 18px;
+  }
+
+  .admin-preview-card h2 {
+    font-size: 21px;
+  }
+}
+
+/* ======================================
+   FORMFLOW - SUBMISSIONS PAGE REFINEMENT
+====================================== */
+
+.submission-page > h1 {
+  color: #25354a;
+  margin-bottom: 8px;
+}
+
+.submission-page > .muted {
+  line-height: 1.6;
+}
+
+/* Submission filters */
+
+.submission-page .submissions-toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 20px;
+  margin-top: 22px;
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(29, 44, 61, 0.04);
+}
+
+.submission-page .submissions-toolbar > input,
+.submission-page .submissions-toolbar > select {
+  flex: 1 1 175px;
+  min-width: 150px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #40516a;
+  font-size: 12px;
+  outline: none;
+}
+
+
+.submission-page .submissions-toolbar > label {
+  display: flex;
+  flex: 1 1 175px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 150px;
+  margin: 0;
+  color: #526176;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.submission-page .submissions-toolbar > label input {
+  display: block;
+  width: 100%;
+  height: 42px;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #40516a;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+
+.submission-page .submissions-toolbar input:focus,
+.submission-page .submissions-toolbar select:focus {
+  border-color: #4776e6;
+  box-shadow: 0 0 0 3px rgba(71, 118, 230, 0.10);
+}
+
+.submission-page .submissions-toolbar button {
+  min-height: 42px;
+  padding: 0 15px;
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Total submissions card */
+
+.submission-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 280px;
+  min-height: 105px;
+  margin-top: 18px;
+  padding: 20px 22px;
+  border: 1px solid #e5eaf2;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(29, 44, 61, 0.04);
+}
+
+.submission-summary-card p {
+  margin: 0 0 8px;
+  color: #68758a;
+  font-size: 12px;
+}
+
+.submission-summary-card h2 {
+  margin: 0;
+  color: #193c67;
+  font-size: 28px;
+  font-weight: 650;
+}
+
+.submission-summary-card small {
+  display: block;
+  margin-top: 6px;
+  color: #929bad;
+  font-size: 10px;
+}
+
+.submission-summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 11px;
+  background: #edf3ff;
+  color: #315da8;
+  font-size: 21px;
+}
+
+/* Submission results table */
+
+.submission-results-panel {
+  margin-top: 20px;
+  padding: 22px;
+  overflow: hidden;
+}
+
+.submission-page .submissions-table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.submission-page .submissions-table thead th {
+  padding: 15px;
+  background: #f7f9fc;
+  color: #68758a;
+  border-bottom: 1px solid #e9edf3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.submission-page .submissions-table tbody td {
+  padding: 17px 15px;
+  color: #46546a;
+  border-bottom: 1px solid #edf0f4;
+  vertical-align: middle;
+  line-height: 1.5;
+}
+
+.submission-page .submissions-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.submission-page .submissions-table tbody tr:hover {
+  background: #f9fbfe;
+}
+
+.submission-page .submissions-table td strong {
+  color: #25354a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.submission-page .submissions-table td button {
+  min-height: 33px;
+  padding: 7px 12px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+/* Deleted campaign indicator */
+
+.submission-page .deleted-badge {
+  display: inline-block;
+  margin-left: 7px;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #fff0ef;
+  color: #a22e27;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Responsive layout */
+
+@media (max-width: 768px) {
+  .submission-page .submissions-toolbar {
+    align-items: stretch;
+  }
+
+  .submission-page .submissions-toolbar > input,
+  .submission-page .submissions-toolbar > select,
+  .submission-page .submissions-toolbar > label,
+  .submission-page .submissions-toolbar > button {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .submission-summary-card {
+    max-width: none;
+  }
+
+  .submission-results-panel {
+    padding: 15px;
+  }
+}
+
+/* ======================================
+   FORMFLOW - PUBLIC CAMPAIGN FORM
+====================================== */
+
+.campaign-public-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 55px 20px;
+  background: #f4f7fb;
+  box-sizing: border-box;
+}
+
+.campaign-public-card {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 38px;
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 16px;
+  box-shadow: 0 10px 35px rgba(29, 44, 61, 0.07);
+  box-sizing: border-box;
+}
+
+.campaign-public-card .eyebrow {
+  color: #315da8;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+
+.campaign-public-card h1 {
+  color: #172b4d;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 12px;
+}
+
+.campaign-public-card > p:not(.eyebrow) {
+  color: #68758a;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+.campaign-public-card .preview-field {
+  margin-bottom: 21px;
+}
+
+.campaign-public-card .preview-field > label:not(.consent) {
+  display: block;
+  color: #34445b;
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+
+.campaign-public-card .preview-field > label b {
+  color: #d04444;
+  margin-left: 3px;
+}
+
+.campaign-public-card input:not([type="checkbox"]):not([type="radio"]),
+.campaign-public-card select,
+.campaign-public-card textarea {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #34445b;
+  font-size: 13px;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.campaign-public-card textarea {
+  min-height: 95px;
+  resize: vertical;
+}
+
+.campaign-public-card input:focus,
+.campaign-public-card select:focus,
+.campaign-public-card textarea:focus {
+  border-color: #4776e6;
+  box-shadow: 0 0 0 3px rgba(71, 118, 230, 0.10);
+}
+
+.campaign-public-card input::placeholder,
+.campaign-public-card textarea::placeholder {
+  color: #a0aaba;
+}
+
+.campaign-public-card .choice-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 11px 0;
+  color: #526176;
+  font-size: 13px;
+}
+
+.campaign-public-card .choice-option input,
+.campaign-public-card .consent input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #315da8;
+}
+
+.campaign-public-card .consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #526176;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.campaign-public-card button.primary {
+  width: 100%;
+  min-height: 47px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #193c67;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+
+.campaign-public-card button.primary:hover:not(:disabled) {
+  background: #254f82;
+}
+
+.campaign-public-card button.primary:disabled {
+  opacity: .65;
+  cursor: not-allowed;
+}
+
+.campaign-public-card .field-error {
+  margin-top: 7px;
+  color: #c03935;
+  font-size: 11px;
+}
+
+.campaign-public-card .invalid-field input,
+.campaign-public-card .invalid-field select,
+.campaign-public-card .invalid-field textarea {
+  border-color: #d95c57;
+}
+
+.campaign-public-card .error,
+.campaign-public-card .success {
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .campaign-public-page {
+    padding: 20px 12px;
+  }
+
+  .campaign-public-card {
+    padding: 25px 19px;
+    border-radius: 12px;
+  }
+
+  .campaign-public-card h1 {
+    font-size: 22px;
+  }
+}
+
+/* ======================================
+   FORMFLOW - ANALYTICS DASHBOARD
+====================================== */
+
+.analytics-page > h1 {
+  color: #25354a;
+  margin-bottom: 8px;
+}
+
+.analytics-page > .muted {
+  line-height: 1.6;
+}
+
+/* Date filter panel */
+
+.analytics-page .analytics-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 25px 0;
+  padding: 21px 23px;
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(29, 44, 61, 0.04);
+}
+
+.analytics-page .analytics-filter-heading h2 {
+  margin: 0 0 5px;
+  color: #25354a;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.analytics-page .analytics-filter-heading p {
+  margin: 0;
+  color: #7b8798;
+  font-size: 11px;
+}
+
+.analytics-page .analytics-filter-controls select {
+  min-width: 180px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #40516a;
+  font-size: 12px;
+}
+
+.analytics-page .analytics-custom-range {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  padding-top: 15px;
+  border-top: 1px solid #edf0f4;
+}
+
+.analytics-page .analytics-custom-range > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.analytics-page .analytics-custom-range label {
+  color: #526176;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.analytics-page .analytics-custom-range input {
+  height: 40px;
+  min-width: 165px;
+  padding: 0 10px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  color: #40516a;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.analytics-page .analytics-custom-range button {
+  min-height: 40px;
+  padding: 0 17px;
+  border: none;
+  border-radius: 8px;
+  background: #193c67;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.analytics-page .analytics-custom-range button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.analytics-page .analytics-date-error {
+  width: 100%;
+  margin: 0;
+  color: #c03935;
+  font-size: 11px;
+}
+
+/* Overview metric cards */
+
+.analytics-page .analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin: 22px 0;
+}
+
+.analytics-page .analytics-card {
+  min-width: 0;
+  min-height: 115px;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #e5eaf2;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 3px 14px rgba(29, 44, 61, 0.04);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.analytics-page .analytics-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 20px rgba(29, 44, 61, 0.07);
+}
+
+.analytics-page .analytics-card p {
+  margin: 0 0 13px;
+  color: #68758a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.analytics-page .analytics-card h2 {
+  margin: 0;
+  color: #193c67;
+  font-size: 27px;
+  font-weight: 650;
+}
+
+/* Chart panels */
+
+.analytics-page .analytics-chart-panel {
+  margin-top: 22px;
+  padding: 24px;
+  border: 1px solid #e5eaf2;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 3px 14px rgba(29, 44, 61, 0.04);
+}
+
+.analytics-page .analytics-chart-panel > h2 {
+  margin: 0 0 6px;
+  color: #25354a;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.analytics-page .analytics-chart-panel > .muted {
+  margin: 0 0 22px;
+  color: #7b8798;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.analytics-page .analytics-empty {
+  padding: 35px 15px;
+  border: 1px dashed #dfe5ee;
+  border-radius: 9px;
+  background: #fafbfd;
+  color: #7b8798;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Submission trend chart */
+
+.analytics-page .trend-chart {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.analytics-page .trend-bars {
+  min-width: 100%;
+}
+
+.analytics-page .trend-bar-item {
+  min-width: 30px;
+}
+
+.analytics-page .trend-bar-track {
+  overflow: hidden;
+  border-radius: 5px 5px 0 0;
+  background: #f0f3f8;
+}
+
+.analytics-page .trend-bar {
+  border-radius: 5px 5px 0 0;
+  background: #4776c7;
+  transition: height .25s ease;
+}
+
+.analytics-page .trend-value {
+  color: #40516a;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.analytics-page .trend-date {
+  color: #8995a6;
+  font-size: 9px;
+}
+
+/* Campaign performance */
+
+.analytics-page .campaign-performance-list {
+  display: flex;
+  flex-direction: column;
+  gap: 21px;
+}
+
+.analytics-page .campaign-performance-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.analytics-page .campaign-performance-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.analytics-page .campaign-performance-info strong {
+  color: #34445b;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.analytics-page .campaign-performance-info .muted {
+  margin-left: auto;
+  color: #7b8798;
+  font-size: 11px;
+}
+
+.analytics-page .campaign-performance-track {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #edf1f6;
+}
+
+.analytics-page .campaign-performance-bar {
+  height: 100%;
+  min-width: 0;
+  border-radius: 20px;
+  background: #4776c7;
+  transition: width .25s ease;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1100px) {
+  .analytics-page .analytics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .analytics-page .analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+
+  .analytics-page .analytics-card {
+    padding: 15px;
+  }
+
+  .analytics-page .analytics-card h2 {
+    font-size: 23px;
+  }
+
+  .analytics-page .analytics-filter {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 18px;
+  }
+
+  .analytics-page .analytics-filter-controls select {
+    width: 100%;
+  }
+
+  .analytics-page .analytics-custom-range {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .analytics-page .analytics-custom-range > div,
+  .analytics-page .analytics-custom-range input,
+  .analytics-page .analytics-custom-range button {
+    width: 100%;
+  }
+
+  .analytics-page .analytics-chart-panel {
+    padding: 18px;
+  }
+}
+
+/* ======================================
+   FORMFLOW - ADMIN LOGIN PAGE
+====================================== */
+
+.formflow-login-page {
+  width: 100%;
+  max-width: 440px;
+  margin: 65px auto;
+  padding: 0 18px;
+  box-sizing: border-box;
+}
+
+.formflow-login-page > .eyebrow {
+  color: #315da8;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 1.2px;
+  margin-bottom: 13px;
+}
+
+.formflow-login-page > h1 {
+  color: #172b4d;
+  font-size: 30px;
+  font-weight: 650;
+  margin: 0 0 10px;
+}
+
+.formflow-login-page > .muted {
+  color: #68758a;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 27px;
+}
+
+.formflow-login-card {
+  padding: 30px;
+  margin: 0;
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(29, 44, 61, 0.06);
+}
+
+.formflow-login-card label {
+  display: block;
+  margin-bottom: 20px;
+  color: #34445b;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.formflow-login-card input {
+  display: block;
+  width: 100%;
+  height: 45px;
+  margin-top: 8px;
+  padding: 0 13px;
+  border: 1px solid #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #34445b;
+  font-size: 13px;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.formflow-login-card input::placeholder {
+  color: #a0aaba;
+}
+
+.formflow-login-card input:focus {
+  border-color: #4776e6;
+  box-shadow: 0 0 0 3px rgba(71, 118, 230, 0.10);
+}
+
+.formflow-login-card button.primary {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 5px;
+  border: none;
+  border-radius: 8px;
+  background: #193c67;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+
+.formflow-login-card button.primary:hover:not(:disabled) {
+  background: #254f82;
+}
+
+.formflow-login-card button.primary:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.formflow-login-page > .error {
+  margin-top: 15px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .formflow-login-page {
+    margin: 35px auto;
+  }
+
+  .formflow-login-card {
+    padding: 23px 19px;
+  }
+
+  .formflow-login-page > h1 {
+    font-size: 26px;
   }
 }

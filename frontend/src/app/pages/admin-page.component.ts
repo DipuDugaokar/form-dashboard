@@ -45,9 +45,9 @@ import { forkJoin } from 'rxjs';
 <ng-container *ngIf="page === 'public'; else nonPublicPage">
 
   <!-- Standalone public campaign page -->
-  <div class="public-page-shell">
+  <div class="public-page-shell campaign-public-page">
 
-    <div class="public-card" *ngIf="publicForm">
+    <div class="public-card campaign-public-card" *ngIf="publicForm">
 
       <p class="eyebrow">CAMPAIGN FORM</p>
 
@@ -142,7 +142,7 @@ import { forkJoin } from 'rxjs';
   <ng-container *ngIf="page === 'login'; else dashboardShell">
 
     <!-- LOGIN PAGE -->
-    <section class="narrow login-page">
+    <section class="narrow login-page formflow-login-page">
 
       <p class="eyebrow">FORMFLOW ADMIN</p>
       <h1>Welcome back</h1>
@@ -154,7 +154,7 @@ import { forkJoin } from 'rxjs';
       <form
         [formGroup]="loginForm"
         (ngSubmit)="login()"
-        class="panel">
+        class="panel formflow-login-card">
 
         <label>
           Email
@@ -411,7 +411,7 @@ import { forkJoin } from 'rxjs';
                   </span>
                 </div>
 
-                <table>
+                <table class="campaign-management-table">
 
                   <thead>
                     <tr>
@@ -423,9 +423,8 @@ import { forkJoin } from 'rxjs';
                       <th>ACTIONS</th>
                     </tr>
                   </thead>
-
+                  
                   <tbody>
-
                     <tr *ngFor="let f of forms">
 
                       <td>
@@ -440,9 +439,7 @@ import { forkJoin } from 'rxjs';
                       <td>{{ f.campaignSlug }}</td>
 
                       <td>
-                        <span
-                          class="status"
-                          [ngClass]="f.status">
+                        <span class="status" [ngClass]="f.status">
                           {{ f.status }}
                         </span>
                       </td>
@@ -451,54 +448,55 @@ import { forkJoin } from 'rxjs';
                         {{ f.updatedAt | date:'mediumDate' }}
                       </td>
 
-                      <div class="actions">
-                        <a [routerLink]="['/admin/forms', f.id, 'edit']">
-                          Edit
-                        </a>
+                      <td>
+                        <div class="campaign-actions">
 
-                        <a [routerLink]="['/admin/forms', f.id, 'preview']">
-                          Preview
-                        </a>
+                          <a [routerLink]="['/admin/forms', f.id, 'edit']">
+                            Edit
+                          </a>
 
-                      
-                        <button
-                          *ngIf="isAdmin"
-                          type="button"
-                          class="secondary"
-                          (click)="archiveCampaign(f)"
-                          [disabled]="archivingFormId === f.id">
-                          {{ archivingFormId === f.id ? 'Archiving...' : 'Archive' }}
-                        </button>
-                        
-                        <button
-                          type="button"
-                          class="secondary"
-                          (click)="openPublicUrl(f)"
-                          [disabled]="f.status !== 'published'">
-                          Open Public URL
-                        </button>
+                          <a [routerLink]="['/admin/forms', f.id, 'preview']">
+                            Preview
+                          </a>
 
-                        <button
-                          type="button"
-                          class="secondary"
-                          (click)="copyPublicUrl(f)"
-                          [disabled]="f.status !== 'published'">
-                          Copy URL
-                        </button>
+                          <button
+                            *ngIf="isAdmin"
+                            type="button"
+                            class="secondary"
+                            (click)="archiveCampaign(f)"
+                            [disabled]="archivingFormId === f.id">
+                            {{ archivingFormId === f.id ? 'Archiving...' : 'Archive' }}
+                          </button>
 
-                        <button
-                          *ngIf="isAdmin"
-                          type="button"
-                          class="danger"
-                          (click)="deleteCampaign(f)"
-                          [disabled]="deletingFormId === f.id">
-                          {{ deletingFormId === f.id ? 'Deleting...' : 'Delete' }}
-                        </button>
+                          <button
+                            type="button"
+                            class="secondary"
+                            (click)="openPublicUrl(f)"
+                            [disabled]="f.status !== 'published'">
+                            Open Public URL
+                          </button>
 
-                      </div>
+                          <button
+                            type="button"
+                            class="secondary"
+                            (click)="copyPublicUrl(f)"
+                            [disabled]="f.status !== 'published'">
+                            Copy URL
+                          </button>
+
+                          <button
+                            *ngIf="isAdmin"
+                            type="button"
+                            class="danger"
+                            (click)="deleteCampaign(f)"
+                            [disabled]="deletingFormId === f.id">
+                            {{ deletingFormId === f.id ? 'Deleting...' : 'Delete' }}
+                          </button>
+
+                        </div>
+                      </td>
 
                     </tr>
-
                   </tbody>
 
                 </table>
@@ -530,7 +528,7 @@ import { forkJoin } from 'rxjs';
                   </div>
 
                   <div class="table-wrap" *ngIf="archivedForms.length > 0">
-                    <table>
+                    <table class="campaign-management-table">
                       <thead>
                         <tr>
                           <th>Campaign Name</th>
@@ -552,18 +550,16 @@ import { forkJoin } from 'rxjs';
                           </td>
                           <td>{{ f.updatedAt | date:'mediumDate' }}</td>
                           <td>
-                            <button
-                              *ngIf="isAdmin"
-                              type="button"
-                              class="secondary"
-                              (click)="restoreArchivedCampaign(f)"
-                              [disabled]="restoringArchivedFormId === f.id">
-                              {{
-                                restoringArchivedFormId === f.id
-                                  ? 'Restoring...'
-                                  : 'Restore'
-                              }}
-                            </button>
+                            <div class="campaign-actions">
+                              <button
+                                *ngIf="isAdmin"
+                                type="button"
+                                class="secondary"
+                                (click)="restoreArchivedCampaign(f)"
+                                [disabled]="restoringArchivedFormId === f.id">
+                                {{ restoringArchivedFormId === f.id ? 'Restoring...' : 'Restore' }}
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       </tbody>
@@ -589,7 +585,7 @@ import { forkJoin } from 'rxjs';
                 <!-- Deleted campaigns table -->
                 <div class="table-responsive" *ngIf="deletedForms.length > 0">
 
-                  <table class="submissions-table">
+                  <table class="submissions-table campaign-management-table">
 
                     <thead>
                       <tr>
@@ -621,39 +617,40 @@ import { forkJoin } from 'rxjs';
                         <td>
                           <span class="deleted-badge">Deleted</span>
                         </td>
-
+                        
                         <td>
-                          <button
-                            *ngIf="isAdmin"
-                            type="button"
-                            class="secondary"
-                            (click)="viewDeletedCampaign(f)"
-                            [disabled]="loadingDeletedDetails">
-                            View Details
-                          </button>
+                          <div class="campaign-actions">
 
-                          <button
-                            *ngIf="isAdmin"
-                            type="button"
-                            class="secondary"
-                            (click)="viewVersionHistory(f)"
-                            [disabled]="loadingVersionHistory">
-                            Version History
-                          </button>
+                            <button
+                              *ngIf="isAdmin"
+                              type="button"
+                              class="secondary"
+                              (click)="viewDeletedCampaign(f)"
+                              [disabled]="loadingDeletedDetails">
+                              View Details
+                            </button>
 
-                          <button
-                            *ngIf="isAdmin"
-                            type="button"
-                            class="secondary"
-                            (click)="restoreCampaign(f)"
-                            [disabled]="restoringFormId === f.id">
+                            <button
+                              *ngIf="isAdmin"
+                              type="button"
+                              class="secondary"
+                              (click)="viewVersionHistory(f)"
+                              [disabled]="loadingVersionHistory">
+                              Version History
+                            </button>
 
-                            {{ restoringFormId === f.id
-                              ? 'Restoring...'
-                              : 'Restore' }}
+                            <button
+                              *ngIf="isAdmin"
+                              type="button"
+                              class="secondary"
+                              (click)="restoreCampaign(f)"
+                              [disabled]="restoringFormId === f.id">
+                              {{ restoringFormId === f.id ? 'Restoring...' : 'Restore' }}
+                            </button>
 
-                          </button>
+                          </div>
                         </td>
+
 
                       </tr>
 
@@ -1334,7 +1331,7 @@ import { forkJoin } from 'rxjs';
                 class="panel builder">
 
                 <!-- CAMPAIGN DETAILS -->
-                <h2>Campaign details</h2>
+                <h2 class="builder-section-heading">Campaign details</h2>
 
                 <div class="two-col">
 
@@ -1363,7 +1360,7 @@ import { forkJoin } from 'rxjs';
                 </div>
 
                 <!-- FORM CONTENT -->
-                <h2>Form content</h2>
+                <h2 class="builder-section-heading">Form content</h2>
 
                 <label>
                   Heading
@@ -1418,7 +1415,7 @@ import { forkJoin } from 'rxjs';
 
                 <!-- INDIVIDUAL FIELD SETTINGS -->
                 <div
-                  class="field-row field-editor"
+                  class="field-row field-editor builder-field-card"
                   *ngFor="let field of fields; let i = index">
 
                   <div class="field-editor-content">
@@ -1539,7 +1536,7 @@ import { forkJoin } from 'rxjs';
                 </p>
 
                 <!-- ACTIONS -->
-                <div class="actions">
+                <div class="actions builder-footer-actions">
 
                   <button
                     type="submit"
@@ -1574,132 +1571,130 @@ import { forkJoin } from 'rxjs';
             </section>
 
             <!-- PREVIEW PAGE -->
-<section *ngSwitchCase="'preview'">
+              <section *ngSwitchCase="'preview'">
 
-  <p class="eyebrow">PREVIEW</p>
+                <p class="eyebrow">PREVIEW</p>
 
-  <h1>Form preview</h1>
+                <h1>Form preview</h1>
 
-  <p class="muted">
-    Preview only — you can test the fields here.
-    No data will be submitted.
-  </p>
+                <p class="muted">
+                  Preview only — you can test the fields here.
+                  No data will be submitted.
+                </p>
 
-  <div class="public-card">
+                <div class="public-card admin-preview-card">
 
-    <h2>
-      {{ builderForm.value.heading || 'Book your test drive' }}
-    </h2>
+                  <h2>
+                    {{ builderForm.value.heading || 'Book your test drive' }}
+                  </h2>
 
-    <p>{{ builderForm.value.body }}</p>
+                  <p>{{ builderForm.value.body }}</p>
 
-    <div
-      *ngFor="let f of fields"
-      class="preview-field">
+                  <div
+                    *ngFor="let f of fields"
+                    class="preview-field">
 
-      <label>
-        {{ f.label }}
-        <b *ngIf="f.required">*</b>
-      </label>
+                    <label>
+                      {{ f.label }}
+                      <b *ngIf="f.required">*</b>
+                    </label>
 
-      <!-- TEXT, EMAIL, MOBILE, DATE -->
-      <input
-        *ngIf="['text','email','mobile','date'].includes(f.type)"
-        [type]="f.type === 'mobile' ? 'tel' : f.type"
-        [placeholder]="f.placeholder || ''">
+                    <!-- TEXT, EMAIL, MOBILE, DATE -->
+                    <input
+                      *ngIf="['text','email','mobile','date'].includes(f.type)"
+                      [type]="f.type === 'mobile' ? 'tel' : f.type"
+                      [placeholder]="f.placeholder || ''">
 
-      <!-- DROPDOWN -->
-      <select *ngIf="f.type === 'dropdown'">
+                    <!-- DROPDOWN -->
+                    <select *ngIf="f.type === 'dropdown'">
 
-        <option value="">Select an option</option>
+                      <option value="">Select an option</option>
 
-        <option
-          *ngFor="let option of f.options"
-          [value]="option.value">
+                      <option
+                        *ngFor="let option of f.options"
+                        [value]="option.value">
 
-          {{ option.label }}
+                        {{ option.label }}
 
-        </option>
+                      </option>
 
-      </select>
+                    </select>
 
-      <!-- RADIO BUTTONS -->
-      <div *ngIf="f.type === 'radio'">
+                    <!-- RADIO BUTTONS -->
+                    <div *ngIf="f.type === 'radio'">
 
-        <label
-          *ngFor="let option of f.options"
-          class="choice-option">
+                      <label
+                        *ngFor="let option of f.options"
+                        class="choice-option">
 
-          <input
-            type="radio"
-            [name]="'preview_' + f.id"
-            [value]="option.value">
+                        <input
+                          type="radio"
+                          [name]="'preview_' + f.id"
+                          [value]="option.value">
 
-          {{ option.label }}
+                        {{ option.label }}
 
-        </label>
+                      </label>
 
-      </div>
+                    </div>
 
-      <!-- MULTIPLE CHECKBOXES -->
-      <div *ngIf="f.type === 'checkbox'">
+                    <!-- MULTIPLE CHECKBOXES -->
+                    <div *ngIf="f.type === 'checkbox'">
 
-        <label
-          *ngFor="let option of f.options"
-          class="choice-option">
+                      <label
+                        *ngFor="let option of f.options"
+                        class="choice-option">
 
-          <input
-            type="checkbox"
-            [value]="option.value">
+                        <input
+                          type="checkbox"
+                          [value]="option.value">
 
-          {{ option.label }}
+                        {{ option.label }}
 
-        </label>
+                      </label>
 
-      </div>
+                    </div>
 
-      <!-- TEXTAREA -->
-      <textarea
-        *ngIf="f.type === 'textarea'"
-        [placeholder]="f.placeholder || ''"
-        rows="3">
-      </textarea>
+                    <!-- TEXTAREA -->
+                    <textarea
+                      *ngIf="f.type === 'textarea'"
+                      [placeholder]="f.placeholder || ''"
+                      rows="3">
+                    </textarea>
 
-      <!-- CONSENT -->
-      <label
-        class="consent"
-        *ngIf="f.type === 'consent checkbox'">
+                    <!-- CONSENT -->
+                    <label
+                      class="consent"
+                      *ngIf="f.type === 'consent checkbox'">
 
-        <input type="checkbox">
+                      <input type="checkbox">
 
-        {{ f.consentText || 'I agree to be contacted.' }}
+                      {{ f.consentText || 'I agree to be contacted.' }}
 
-      </label>
+                    </label>
 
-    </div>
+                  </div>
 
-    <!-- CTA BUTTON -->
-    <button class="primary" type="button" disabled>
-      {{ builderForm.value.ctaText || 'Submit' }}
-    </button>
+                  <!-- CTA BUTTON -->
+                  <button class="primary preview-submit-button" type="button" disabled>
+                    {{ builderForm.value.ctaText || 'Submit' }}
+                  </button>
 
-  </div>
+                </div>
 
-  <button
-    type="button"
-    class="secondary"
-    (click)="routerBackToBuilder()">
+                <button
+                  type="button"
+                  class="secondary"
+                  (click)="routerBackToBuilder()">
 
-    Back to form builder
+                  Back to form builder
 
-  </button>
+                </button>
 
-</section>
-
-
+              </section>
 
 <!-- ANALYTICS PAGE -->
-<section *ngSwitchCase="'analytics'">
+<section class="analytics-page" *ngSwitchCase="'analytics'">
 
   <p class="eyebrow">PERFORMANCE</p>
   <h1>Analytics Dashboard</h1>
@@ -1812,7 +1807,7 @@ import { forkJoin } from 'rxjs';
     <!-- SUBMISSION TREND -->
     <div class="panel analytics-chart-panel">
       <h2>Submission Trend</h2>
-      <p class="muted">Daily submissions over the last 30 days</p>
+      <p class="muted">Daily submissions for the selected date range</p>
 
       <div class="analytics-empty"
            *ngIf="analyticsTrend.length === 0">
@@ -1895,7 +1890,7 @@ import { forkJoin } from 'rxjs';
 
 
 <!-- SUBMISSIONS PAGE -->
-<section *ngSwitchCase="'submissions'">
+<section class="submission-page" *ngSwitchCase="'submissions'">
   <p class="eyebrow">LEAD MANAGEMENT</p>
   <h1>Submissions</h1>
 
@@ -1905,7 +1900,7 @@ import { forkJoin } from 'rxjs';
 
   <!-- Total submissions -->
     <!-- SUBMISSION SEARCH AND FILTERS -->
-  <div class="panel submissions-toolbar">
+    <div class="panel submissions-toolbar">
 
     <input
       type="text"
@@ -1926,7 +1921,7 @@ import { forkJoin } from 'rxjs';
       </option>
 
     </select>
-    <!-- CAMPAIGN STATUS FILTER -->
+<!-- CAMPAIGN STATUS FILTER -->
 <select
   aria-label="Filter submissions by status"
   [(ngModel)]="selectedSubmissionStatus">
@@ -1981,9 +1976,13 @@ import { forkJoin } from 'rxjs';
   <p class="muted">
     Showing {{ filteredSubmissions.length }} of {{ submissions.length }} submissions.
   </p>
-  <div class="panel">
-    <p class="muted">Total submissions</p>
-    <h2>{{ submissions.length }}</h2>
+  <div class="panel submission-summary-card">
+    <div>
+      <p class="muted">Total submissions</p>
+      <h2>{{ submissions.length }}</h2>
+      <small>Responses received across all campaigns</small>
+    </div>
+    <div class="submission-summary-icon">▤</div>
   </div>
 
   <!-- Loading -->
@@ -2001,8 +2000,8 @@ import { forkJoin } from 'rxjs';
 
   <!-- Submissions table -->
   <div
-    class="panel"
-    *ngIf="!submissionsBusy && filteredSubmissions.length > 0"
+    class="panel submission-results-panel"
+  *ngIf="!submissionsBusy && filteredSubmissions.length > 0"
   >
 
     <div class="table-responsive">
@@ -2059,14 +2058,6 @@ import { forkJoin } from 'rxjs';
 
       </table>
     </div>
-    <div
-      class="empty"
-      *ngIf="filteredSubmissions.length === 0 && submissions.length > 0">
-
-      No submissions match your search or campaign filter.
-
-    </div>
-
   </div>
 
   
