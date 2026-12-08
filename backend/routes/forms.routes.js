@@ -671,26 +671,6 @@ router.post('/:id/unarchive', requireAdmin, async (req, res) => {
   }
 });
 
-// POST /api/forms/:id/archive
-// Admin only.
-  router.post('/:id/archive', requireAdmin, async (req, res) => {
-  try {
-    const [result] = await db.query(
-      "UPDATE forms SET status = 'archived' WHERE id = ?",
-      [req.params.id]
-    );
-
-    if (!result.affectedRows) {
-      return res.status(404).json({ success: false, message: 'Campaign not found.' });
-    }
-
-    res.json({ success: true, message: 'Campaign archived successfully.' });
-  } catch (error) {
-    console.error('Archive form error:', error.message);
-    res.status(500).json({ success: false, message: 'Unable to archive campaign.' });
-  }
-});
-
 // POST /api/forms/:id/delete
 // Admin-only soft delete. Retains submissions and form history.
 router.post('/:id/delete', requireAdmin, async (req, res) => {

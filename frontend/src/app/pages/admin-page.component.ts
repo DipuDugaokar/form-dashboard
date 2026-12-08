@@ -205,10 +205,8 @@ import { forkJoin } from 'rxjs';
 
         <a class="brand" routerLink="/admin/dashboard">   
           <span class="brand-mark">F</span>
-          <span>FormFlow</span>
+          <span>Form Dashboard</span>
         </a>
-
-        <p class="sidebar-label">WORKSPACE</p>
 
         <nav class="sidebar-nav" aria-label="Main navigation">
 
@@ -234,8 +232,6 @@ import { forkJoin } from 'rxjs';
             <span>＋</span>
             Create Campaign
           </a>
-
-          <p class="sidebar-label">MANAGEMENT</p>
 
           <a
             routerLink="/admin/submissions"
@@ -281,8 +277,7 @@ import { forkJoin } from 'rxjs';
         <header class="topbar">
 
           <div>
-            <span class="topbar-label">FORMFLOW / WORKSPACE</span>
-            <strong>Campaign Management</strong>
+            <span class="topbar-label">FORM DASHBOARD / {{ topbarTitle }}</span>
           </div>
 
           <div class="topbar-right">
@@ -295,11 +290,6 @@ import { forkJoin } from 'rxjs';
         </header>
 
         <main class="container">
-
-          <div class="notice">
-            <strong>Database storage enabled</strong>
-            — Campaign drafts are saved securely in the backend database.
-          </div>
 
           <ng-container [ngSwitch]="page">
 
@@ -2817,6 +2807,33 @@ export class AdminPageComponent implements OnInit {
 
   page = 'forms';
   formId = '';
+
+
+get topbarTitle(): string {
+  switch (this.page) {
+    case 'dashboard':
+      return 'Dashboard';
+
+    case 'forms':
+      return 'Campaign Management';
+
+    case 'builder':
+      return this.formId ? 'Edit Campaign' : 'Create Campaign';
+
+    case 'analytics':
+      return 'Analytics';
+
+    case 'submissions':
+      return 'Submissions';
+
+    case 'options':
+      return 'Brand & Market Options';
+
+    default:
+      return 'Form Dashboard';
+  }
+}
+
 
   // BRAND AND MARKET MANAGEMENT
 

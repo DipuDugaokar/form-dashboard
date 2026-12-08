@@ -18,16 +18,25 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   background: #f5f7fb;
 }
 
+
 .sidebar {
   width: 245px;
   min-width: 245px;
+  height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
   background: #172033;
   color: #ffffff;
   padding: 26px 18px;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+  z-index: 1000;
 }
+
 
 .sidebar .brand {
   display: flex;
@@ -132,6 +141,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 .main-area {
   flex: 1;
   min-width: 0;
+  margin-left: 245px;
+  width: calc(100% - 245px);
+  box-sizing: border-box;
 }
 
 .main-area .topbar {
