@@ -2107,6 +2107,123 @@ import { forkJoin } from 'rxjs';
       </div>
     </div>
 
+
+    <!-- UTM PERFORMANCE -->
+    <div class="panel analytics-chart-panel utm-analytics-panel">
+      <h2>UTM Performance</h2>
+      <p class="muted">
+        Understand where your campaign submissions are coming from.
+      </p>
+
+      <!-- UTM SUMMARY -->
+      <div class="analytics-grid utm-summary-grid">
+        <div class="panel analytics-card">
+          <p class="muted">Tracked Submissions</p>
+          <h2>{{ analyticsUtmTotalSubmissions }}</h2>
+        </div>
+
+        <div class="panel analytics-card">
+          <p class="muted">Unique Traffic Sources</p>
+          <h2>{{ analyticsUtmUniqueSources }}</h2>
+        </div>
+      </div>
+
+      <!-- UTM BREAKDOWN -->
+      <div class="utm-breakdown-grid">
+
+        <!-- TRAFFIC SOURCES -->
+        <div class="utm-breakdown-card">
+          <h3>Traffic Sources</h3>
+          <p class="muted">Submissions by source</p>
+
+          <div class="analytics-empty"
+               *ngIf="analyticsUtmSources.length === 0">
+            No traffic source data available.
+          </div>
+
+          <div class="utm-performance-list"
+            *ngIf="analyticsUtmSources.length > 0">
+              <div class="utm-performance-item"
+                *ngFor="let item of analyticsUtmSources">
+
+              <div class="utm-performance-info">
+                <strong>{{ item.source }}</strong>
+                <span>{{ item.submissionCount }}</span>
+              </div>
+
+              <div class="utm-performance-track">
+                <div class="utm-performance-bar"
+                    [style.width.%]="getUtmBarWidth(item.submissionCount, 'source')">
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- MEDIUM PERFORMANCE -->
+        <div class="utm-breakdown-card">
+          <h3>Traffic Mediums</h3>
+          <p class="muted">Submissions by medium</p>
+
+          <div class="analytics-empty"
+               *ngIf="analyticsUtmMediums.length === 0">
+            No traffic medium data available.
+          </div>
+
+          <div class="utm-performance-list"
+               *ngIf="analyticsUtmMediums.length > 0">
+            <div class="utm-performance-item"
+              *ngFor="let item of analyticsUtmMediums">
+
+            <div class="utm-performance-info">
+              <strong>{{ item.medium }}</strong>
+              <span>{{ item.submissionCount }}</span>
+            </div>
+
+            <div class="utm-performance-track">
+              <div class="utm-performance-bar"
+                  [style.width.%]="getUtmBarWidth(item.submissionCount, 'medium')">
+              </div>
+            </div>
+
+          </div>
+          </div>
+        </div>
+
+        <!-- UTM CAMPAIGNS -->
+        <div class="utm-breakdown-card">
+          <h3>UTM Campaigns</h3>
+          <p class="muted">Submissions by marketing campaign</p>
+
+          <div class="analytics-empty"
+               *ngIf="analyticsUtmCampaigns.length === 0">
+            No UTM campaign data available.
+          </div>
+
+          <div class="utm-performance-list"
+               *ngIf="analyticsUtmCampaigns.length > 0">
+                <div class="utm-performance-item"
+                *ngFor="let item of analyticsUtmCampaigns">
+
+              <div class="utm-performance-info">
+                <strong>{{ item.campaign }}</strong>
+                <span>{{ item.submissionCount }}</span>
+              </div>
+
+              <div class="utm-performance-track">
+                <div class="utm-performance-bar"
+                    [style.width.%]="getUtmBarWidth(item.submissionCount, 'campaign')">
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
   </ng-container>
 
 </section>
@@ -2114,7 +2231,6 @@ import { forkJoin } from 'rxjs';
 
 <!-- SUBMISSIONS PAGE -->
 <section class="submission-page" *ngSwitchCase="'submissions'">
-  <p class="eyebrow">LEAD MANAGEMENT</p>
   <h1>Submissions</h1>
 
   <p class="muted">
@@ -2236,6 +2352,7 @@ import { forkJoin } from 'rxjs';
             <th>Campaign</th>
             <th>Submitted date and time</th>
             <th>Version</th>
+            <th>UTM Tracking</th>
             <th>Submission details</th>
           </tr>
         </thead>
@@ -2260,6 +2377,47 @@ import { forkJoin } from 'rxjs';
 
             <td>
               Version {{ item.formVersion }}
+            </td>
+
+            <td class="utm-details-cell">
+              <div *ngIf="item.utm && (
+                item.utm['utm_source'] ||
+                item.utm['utm_medium'] ||
+                item.utm['utm_campaign'] ||
+                item.utm['utm_term'] ||
+                item.utm['utm_content']
+              )">
+                <small *ngIf="item.utm['utm_source']">
+                  <strong>Source:</strong> {{ item.utm['utm_source'] }}
+                </small>
+
+                <small *ngIf="item.utm['utm_medium']">
+                  <strong>Medium:</strong> {{ item.utm['utm_medium'] }}
+                </small>
+
+                <small *ngIf="item.utm['utm_campaign']">
+                  <strong>Campaign:</strong> {{ item.utm['utm_campaign'] }}
+                </small>
+
+                <small *ngIf="item.utm['utm_term']">
+                  <strong>Term:</strong> {{ item.utm['utm_term'] }}
+                </small>
+
+                <small *ngIf="item.utm['utm_content']">
+                  <strong>Content:</strong> {{ item.utm['utm_content'] }}
+                </small>
+              </div>
+
+              <span
+                *ngIf="!item.utm || !(
+                  item.utm['utm_source'] ||
+                  item.utm['utm_medium'] ||
+                  item.utm['utm_campaign'] ||
+                  item.utm['utm_term'] ||
+                  item.utm['utm_content']
+                )">
+                —
+              </span>
             </td>
 
             <td>
@@ -2299,7 +2457,6 @@ import { forkJoin } from 'rxjs';
 
     <div class="details-header">
       <div>
-        <p class="eyebrow">LEAD MANAGEMENT</p>
         <h2 id="submission-modal-title">Submission Details</h2>
         <p class="muted">
           {{ item.campaignName }}
@@ -3011,6 +3168,25 @@ get dashboardArchivedCount(): number {
     submissionCount: number;
   }> = [];
 
+    // UTM Analytics
+  analyticsUtmTotalSubmissions = 0;
+  analyticsUtmUniqueSources = 0;
+
+  analyticsUtmSources: Array<{
+    source: string;
+    submissionCount: number;
+  }> = [];
+
+  analyticsUtmMediums: Array<{
+    medium: string;
+    submissionCount: number;
+  }> = [];
+
+  analyticsUtmCampaigns: Array<{
+    campaign: string;
+    submissionCount: number;
+  }> = [];
+
   analyticsDateRange = '30';
   analyticsCustomStartDate = '';
   analyticsCustomEndDate = '';
@@ -3446,81 +3622,92 @@ get filteredSubmissions() {
   });
 }
 
-  // EXPORT FILTERED SUBMISSIONS TO CSV
-  exportSubmissionsCsv(): void {
 
-    const headers = [
-      'Submission ID',
-      'Campaign',
-      'Submitted Date',
-      'Form Version',
-      'Answers'
+// EXPORT FILTERED SUBMISSIONS TO CSV
+exportSubmissionsCsv(): void {
+
+  const headers = [
+    'Submission ID',
+    'Campaign',
+    'Submitted Date',
+    'Form Version',
+    'UTM Source',
+    'UTM Medium',
+    'UTM Campaign',
+    'UTM Term',
+    'UTM Content',
+    'Answers'
+  ];
+
+  const rows = this.filteredSubmissions.map(item => {
+
+    const answers = Object.entries(item.answers || {})
+      .map(([fieldId, value]) => {
+
+        const label = this.getSubmissionFieldLabel(item, fieldId);
+
+        let answerValue = '';
+
+        if (Array.isArray(value)) {
+          answerValue = value.join(', ');
+        } else if (value && typeof value === 'object') {
+          answerValue = JSON.stringify(value);
+        } else {
+          answerValue = String(value ?? '');
+        }
+
+        return `${label}: ${answerValue}`;
+      })
+      .join(' | ');
+
+    return [
+      item.id,
+      item.campaignName,
+      new Date(item.createdAt).toLocaleString(),
+      `Version ${item.formVersion}`,
+      item.utm?.['utm_source'] || '',
+      item.utm?.['utm_medium'] || '',
+      item.utm?.['utm_campaign'] || '',
+      item.utm?.['utm_term'] || '',
+      item.utm?.['utm_content'] || '',
+      answers
     ];
+  });
 
-    const rows = this.filteredSubmissions.map(item => {
+  const escapeCsv = (value: unknown): string => {
 
-      const answers = Object.entries(item.answers || {})
-        .map(([fieldId, value]) => {
+    let text = String(value ?? '');
 
-          const label = this.getSubmissionFieldLabel(item, fieldId);
+    // Reduce the risk of spreadsheet formula injection.
+    if (/^[\s]*[=+\-@]/.test(text)) {
+      text = "'" + text;
+    }
 
-          let answerValue = '';
+    return `"${text.replace(/"/g, '""')}"`;
+  };
 
-          if (Array.isArray(value)) {
-            answerValue = value.join(', ');
-          } else if (value && typeof value === 'object') {
-            answerValue = JSON.stringify(value);
-          } else {
-            answerValue = String(value ?? '');
-          }
+  const csvContent = [
+    headers.map(escapeCsv).join(','),
+    ...rows.map(row => row.map(escapeCsv).join(','))
+  ].join('\r\n');
 
-          return `${label}: ${answerValue}`;
-        })
-        .join(' | ');
+  const blob = new Blob(
+    ['\uFEFF' + csvContent],
+    { type: 'text/csv;charset=utf-8;' }
+  );
 
-      return [
-        item.id,
-        item.campaignName,
-        new Date(item.createdAt).toLocaleString(),
-        `Version ${item.formVersion}`,
-        answers
-      ];
-    });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
 
-    const escapeCsv = (value: unknown): string => {
+  link.href = url;
+  link.download = 'formflow-submissions.csv';
 
-      let text = String(value ?? '');
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 
-      // Reduce the risk of spreadsheet formula injection.
-      if (/^[\s]*[=+\-@]/.test(text)) {
-        text = "'" + text;
-      }
-
-      return `"${text.replace(/"/g, '""')}"`;
-    };
-
-    const csvContent = [
-      headers.map(escapeCsv).join(','),
-      ...rows.map(row => row.map(escapeCsv).join(','))
-    ].join('\r\n');
-
-    const blob = new Blob(
-      ['\uFEFF' + csvContent],
-      { type: 'text/csv;charset=utf-8;' }
-    );
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-
-    link.href = url;
-    link.download = 'formflow-submissions.csv';
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(url);
-  }
+  URL.revokeObjectURL(url);
+}
 
 // LOGOUT
 logout(): void {
@@ -4221,7 +4408,30 @@ loadAnalytics(): void {
           ).subscribe({
             next: (campaignResponse) => {
               this.analyticsCampaigns = campaignResponse.campaigns || [];
-              this.analyticsBusy = false;
+
+              this.api.analyticsUtmPerformance(
+                range.startDate,
+                range.endDate
+              ).subscribe({
+                next: (utmResponse) => {
+                  this.analyticsUtmTotalSubmissions =
+                    utmResponse.totalTrackedSubmissions || 0;
+
+                  this.analyticsUtmUniqueSources =
+                    utmResponse.uniqueSources || 0;
+
+                  this.analyticsUtmSources = utmResponse.sources || [];
+                  this.analyticsUtmMediums = utmResponse.mediums || [];
+                  this.analyticsUtmCampaigns = utmResponse.campaigns || [];
+
+                  this.analyticsBusy = false;
+                },
+                error: (err) => {
+                  console.error('UTM performance error:', err);
+                  this.error = 'Unable to load UTM performance.';
+                  this.analyticsBusy = false;
+                }
+              });
             },
             error: (err) => {
               console.error('Campaign performance error:', err);
@@ -4268,7 +4478,24 @@ getCampaignBarWidth(count: number): number {
   return (count / max) * 100;
 }
 
+getUtmBarWidth(
+  count: number,
+  type: 'source' | 'medium' | 'campaign'
+): number {
+  let values: number[] = [];
 
+  if (type === 'source') {
+    values = this.analyticsUtmSources.map(item => item.submissionCount);
+  } else if (type === 'medium') {
+    values = this.analyticsUtmMediums.map(item => item.submissionCount);
+  } else {
+    values = this.analyticsUtmCampaigns.map(item => item.submissionCount);
+  }
+
+  const max = Math.max(1, ...values);
+
+  return (count / max) * 100;
+}
 
 // LOAD EXISTING FORM FOR EDITING
   
@@ -4857,7 +5084,9 @@ loadPublicForm(): void {
     [
       'utm_source',
       'utm_medium',
-      'utm_campaign'
+      'utm_campaign',
+      'utm_term',
+    'utm_content'
     ].forEach(k => {
 
       const value = params.get(k);

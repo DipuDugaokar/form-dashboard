@@ -356,6 +356,34 @@ analyticsCampaignPerformance(startDate: string, endDate: string) {
   );
 }
 
+analyticsUtmPerformance(startDate: string, endDate: string) {
+  const params =
+    `?startDate=${encodeURIComponent(startDate)}` +
+    `&endDate=${encodeURIComponent(endDate)}`;
+
+  return this.http.get<{
+    success: boolean;
+    startDate: string;
+    endDate: string;
+    totalTrackedSubmissions: number;
+    uniqueSources: number;
+    sources: Array<{
+      source: string;
+      submissionCount: number;
+    }>;
+    mediums: Array<{
+      medium: string;
+      submissionCount: number;
+    }>;
+    campaigns: Array<{
+      campaign: string;
+      submissionCount: number;
+    }>;
+  }>(
+    `${this.base}/analytics/utm-performance${params}`,
+    { withCredentials: true }
+  );
+}
 
   // AI FORM ASSISTANT
 

@@ -144,10 +144,116 @@ router.get('/submission-trend', requireAdmin, async (req, res) => {
 });
 
 
+// GET /api/analytics/utm-performance
+// UTM tracking performance for all authenticated users.
+
+router.get('/utm-performance', async (req, res) => {
+  try {
+    const range = getAnalyticsDateRange(req, res);
+    if (!range) return;
+
+    const startDate = range.startDate ||
+      new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)
+        .toISOString().slice(0, 10);
+
+    const endDate = range.endDate ||
+      new Date().toISOString().slice(0, 10);
+
+    const dateCondition = `
+      s.created_at >= ?
+      AND s.created_at < DATE_ADD(?, INTERVAL 1 DAY)
+      AND s.utm IS NOT NULL
+      AND JSON_LENGTH(s.utm) > 0
+    `;
+
+    const dateParams = [startDate, endDate];
+
+    const [summaryRows] = await db.query(`
+      SELECT
+        COUNT(*) AS totalTrackedSubmissions,
+        COUNT(DISTINCT NULLIF(
+          JSON_UNQUOTE(JSON_EXTRACT(s.utm, '$.utm_source')),
+          ''
+        )) AS uniqueSources
+      FROM submissions s
+      WHERE ${dateCondition}
+    `, dateParams);
+
+    const [sourceRows] = await db.query(`
+      SELECT
+        COALESCE(
+          NULLIF(JSON_UNQUOTE(JSON_EXTRACT(s.utm, '$.utm_source')), ''),
+          'Not set'
+        ) AS source,
+        COUNT(*) AS submissionCount
+      FROM submissions s
+      WHERE ${dateCondition}
+      GROUP BY source
+      ORDER BY submissionCount DESC, source ASC
+    `, dateParams);
+
+    const [mediumRows] = await db.query(`
+      SELECT
+        COALESCE(
+          NULLIF(JSON_UNQUOTE(JSON_EXTRACT(s.utm, '$.utm_medium')), ''),
+          'Not set'
+        ) AS medium,
+        COUNT(*) AS submissionCount
+      FROM submissions s
+      WHERE ${dateCondition}
+      GROUP BY medium
+      ORDER BY submissionCount DESC, medium ASC
+    `, dateParams);
+
+    const [campaignRows] = await db.query(`
+      SELECT
+        COALESCE(
+          NULLIF(JSON_UNQUOTE(JSON_EXTRACT(s.utm, '$.utm_campaign')), ''),
+          'Not set'
+        ) AS campaign,
+        COUNT(*) AS submissionCount
+      FROM submissions s
+      WHERE ${dateCondition}
+      GROUP BY campaign
+      ORDER BY submissionCount DESC, campaign ASC
+    `, dateParams);
+
+    res.json({
+      success: true,
+      startDate,
+      endDate,
+      totalTrackedSubmissions: Number(
+        summaryRows[0]?.totalTrackedSubmissions || 0
+      ),
+      uniqueSources: Number(summaryRows[0]?.uniqueSources || 0),
+      sources: sourceRows.map(row => ({
+        source: row.source,
+        submissionCount: Number(row.submissionCount || 0)
+      })),
+      mediums: mediumRows.map(row => ({
+        medium: row.medium,
+        submissionCount: Number(row.submissionCount || 0)
+      })),
+      campaigns: campaignRows.map(row => ({
+        campaign: row.campaign,
+        submissionCount: Number(row.submissionCount || 0)
+      }))
+    });
+
+  } catch (error) {
+    console.error('UTM performance error:', error.message);
+
+    res.status(500).json({
+      success: false,
+      message: 'Unable to retrieve UTM performance.'
+    });
+  }
+});
+
 // GET /api/analytics/campaign-performance
 // Submission counts for active and soft-deleted campaigns.
 
-router.get('/campaign-performance', requireAdmin, async (req, res) => {
+router.get('/campaign-performance', async (req, res) => {
   try {
     const range = getAnalyticsDateRange(req, res);
     if (!range) return;

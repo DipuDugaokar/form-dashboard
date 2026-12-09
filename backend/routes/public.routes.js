@@ -217,16 +217,24 @@ router.post(
         cleanAnswers[field.id] = value;
       }
 
-      // Keep only simple UTM tracking values.
+      
+      // Keep only standard UTM tracking values.
       const cleanUtm = {};
 
       if (utm && typeof utm === 'object' && !Array.isArray(utm)) {
-        for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+        for (const key of [
+          'utm_source',
+          'utm_medium',
+          'utm_campaign',
+          'utm_term',
+          'utm_content'
+        ]) {
           if (typeof utm[key] === 'string') {
-            cleanUtm[key] = utm[key].slice(0, 255);
+            cleanUtm[key] = utm[key].trim().slice(0, 255);
           }
         }
       }
+
 
       const submissionId = crypto.randomUUID();
 
