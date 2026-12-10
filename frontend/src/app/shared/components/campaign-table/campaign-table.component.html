@@ -1,0 +1,65 @@
+
+<div class="campaign-table-wrapper">
+  <table class="campaign-table">
+
+    <thead>
+      <tr>
+        <th>Campaign Name</th>
+        <th>Brand</th>
+        <th>Market</th>
+        <th>Status</th>
+        <th>Created Date</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr *ngFor="let campaign of campaigns">
+
+        <td>{{ campaign.name }}</td>
+        <td>{{ campaign.brand }}</td>
+        <td>{{ campaign.market }}</td>
+
+        <td>
+          <span class="status-badge"
+                [ngClass]="campaign.status?.toLowerCase()">
+            {{ campaign.status }}
+          </span>
+        </td>
+
+        <td>
+          {{ campaign.created_at | date:'dd MMM yyyy' }}
+        </td>
+
+        <td class="action-buttons">
+
+          <button type="button"
+                  (click)="edit.emit(campaign)">
+            Edit
+          </button>
+
+          <button
+            *ngIf="campaign.status === 'Draft' && section !== 'drafts'"
+            type="button"
+            (click)="publish.emit(campaign)">
+            Publish
+          </button>
+
+          <button type="button"
+                  (click)="delete.emit(campaign)">
+            Delete
+          </button>
+
+        </td>
+
+      </tr>
+
+      <tr *ngIf="campaigns.length === 0">
+        <td colspan="6" class="empty-state">
+          No campaigns found.
+        </td>
+      </tr>
+
+    </tbody>
+  </table>
+</div>

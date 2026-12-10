@@ -1,7 +1,7 @@
 
 const express = require('express');
 const db = require('../config/db');
-const { requireAuth, requireAdmin } = require('../middleware/auth.middleware');
+const { requireAuth } = require('../middleware/auth.middleware');
 
 const router = express.Router();
 
@@ -48,7 +48,7 @@ function getAnalyticsDateRange(req, res) {
 
 // GET /api/analytics/overview
 // Admin-only dashboard overview.
-router.get('/overview', requireAdmin, async (req, res) => {
+router.get('/overview', async (req, res) => {
   try {
     const [campaignRows] = await db.query(`
       SELECT
@@ -90,7 +90,7 @@ router.get('/overview', requireAdmin, async (req, res) => {
 // GET /api/analytics/submission-trend
 // Daily submission counts for the last 30 days.
 
-router.get('/submission-trend', requireAdmin, async (req, res) => {
+router.get('/submission-trend', async (req, res) => {
   try {
     const range = getAnalyticsDateRange(req, res);
     if (!range) return;

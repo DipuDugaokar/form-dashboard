@@ -801,7 +801,7 @@ router.get('/:id/versions', requireAdmin, async (req, res) => {
 // GET /api/forms/:id/submissions
 // Submissions details for admin users. Admin only.
 
-router.get('/:id/submissions', async (req, res) => {
+router.get('/:id/submissions', requireAdmin, async (req, res) => {
   try {
     const [formRows] = await db.query(
       'SELECT id FROM forms WHERE id = ?',

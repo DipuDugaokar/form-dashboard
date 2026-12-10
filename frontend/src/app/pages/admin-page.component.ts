@@ -1,4 +1,6 @@
 import { environment } from '../../environments/environment';
+import { CampaignTableComponent } from
+'../shared/components/campaign-table/campaign-table.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -38,8 +40,11 @@ import { forkJoin } from 'rxjs';
     FormsModule,
     ReactiveFormsModule,
     RouterLink,
-    RouterLinkActive
+    RouterLinkActive,
+    CampaignTableComponent
   ],
+  templateUrl: './admin-page.component.html',
+  styleUrls: ['./admin-page.component.css']
   template: `
 
 <ng-container *ngIf="page === 'public'; else nonPublicPage">
