@@ -1,6 +1,10 @@
 import { environment } from '../../environments/environment';
 import { CampaignTableComponent } from
 '../shared/components/campaign-table/campaign-table.component';
+import { ArchivedCampaignTableComponent } from
+'../shared/components/archived-campaign-table/archived-campaign-table.component';
+import { DeletedCampaignTableComponent } from
+'../shared/components/deleted-campaign-table/deleted-campaign-table.component';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -41,10 +45,10 @@ import { forkJoin } from 'rxjs';
     ReactiveFormsModule,
     RouterLink,
     RouterLinkActive,
-    CampaignTableComponent
+    CampaignTableComponent,
+    ArchivedCampaignTableComponent,
+    DeletedCampaignTableComponent
   ],
-  templateUrl: './admin-page.component.html',
-  styleUrls: ['./admin-page.component.css']
   template: `
 
 <ng-container *ngIf="page === 'public'; else nonPublicPage">
@@ -595,102 +599,18 @@ import { forkJoin } from 'rxjs';
                   </span>
                 </div>
 
-                <table class="campaign-management-table">
-
-                  <thead>
-                    <tr>
-                      <th>CAMPAIGN</th>
-                      <th>BRAND / MARKET</th>
-                      <th>CAMPAIGN SLUG</th>
-                      <th>STATUS</th>
-                      <th>LAST UPDATED</th>
-                      <th>ACTIONS</th>
-                    </tr>
-                  </thead>
-                  
-                  <tbody>
-                    <tr *ngFor="let f of forms">
-
-                      <td>
-                        <strong>{{ f.name }}</strong>
-                        <small>{{ f.id }}</small>
-                      </td>
-
-                      <td>
-                        {{ f.brand }} / {{ f.market }}
-                      </td>
-
-                      <td>{{ f.campaignSlug }}</td>
-
-                      <td>
-                        <span class="status" [ngClass]="f.status">
-                          {{ f.status }}
-                        </span>
-                      </td>
-
-                      <td>
-                        {{ f.updatedAt | date:'mediumDate' }}
-                      </td>
-
-                      <td>
-                        <div class="campaign-actions">
-
-                          <a [routerLink]="['/admin/forms', f.id, 'edit']">
-                            Edit
-                          </a>
-
-                          <a [routerLink]="['/admin/forms', f.id, 'preview']">
-                            Preview
-                          </a>
-
-                          <button
-                            *ngIf="isAdmin"
-                            type="button"
-                            class="secondary"
-                            (click)="archiveCampaign(f)"
-                            [disabled]="archivingFormId === f.id">
-                            {{ archivingFormId === f.id ? 'Archiving...' : 'Archive' }}
-                          </button>
-
-                          <button
-                            type="button"
-                            class="secondary"
-                            (click)="openPublicUrl(f)"
-                            [disabled]="f.status !== 'published'">
-                            Open Public URL
-                          </button>
-
-                          <button
-                            type="button"
-                            class="secondary"
-                            (click)="copyPublicUrl(f)"
-                            [disabled]="f.status !== 'published'">
-                            Copy URL
-                          </button>
-
-                          <button
-                            *ngIf="isAdmin"
-                            type="button"
-                            class="danger"
-                            (click)="deleteCampaign(f)"
-                            [disabled]="deletingFormId === f.id">
-                            {{ deletingFormId === f.id ? 'Deleting...' : 'Delete' }}
-                          </button>
-
-                        </div>
-                      </td>
-
-                    </tr>
-                  </tbody>
-
-                </table>
-
-                <div class="empty" *ngIf="!forms.length">
-                  No campaigns found. Create your first campaign.
-                </div>
+                <app-campaign-table
+                  [campaigns]="forms"
+                  [isAdmin]="isAdmin"
+                  [archivingFormId]="archivingFormId"
+                  [deletingFormId]="deletingFormId"
+                  (archive)="archiveCampaign($event)"
+                  (delete)="deleteCampaign($event)"
+                  (openPublicUrl)="openPublicUrl($event)"
+                  (copyPublicUrl)="copyPublicUrl($event)">
+                </app-campaign-table>
 
               </div>
-
 
               <!-- ARCHIVED CAMPAIGNS SECTION -->
                 <div class="panel" *ngIf="isAdmin">
@@ -706,49 +626,13 @@ import { forkJoin } from 'rxjs';
                       {{ archivedForms.length }} Archived
                     </span>
                   </div>
+                
+                  <app-archived-campaign-table
+                    [campaigns]="archivedForms"
+                    [restoringFormId]="restoringArchivedFormId"
+                    (restore)="restoreArchivedCampaign($event)">
+                  </app-archived-campaign-table>
 
-                  <div class="empty-state" *ngIf="archivedForms.length === 0">
-                    No archived campaigns found.
-                  </div>
-
-                  <div class="table-wrap" *ngIf="archivedForms.length > 0">
-                    <table class="campaign-management-table">
-                      <thead>
-                        <tr>
-                          <th>Campaign Name</th>
-                          <th>Brand</th>
-                          <th>Market</th>
-                          <th>Status</th>
-                          <th>Last Updated</th>
-                          <th>Action</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        <tr *ngFor="let f of archivedForms">
-                          <td>{{ f.name }}</td>
-                          <td>{{ f.brand }}</td>
-                          <td>{{ f.market }}</td>
-                          <td>
-                            <span class="status">Archived</span>
-                          </td>
-                          <td>{{ f.updatedAt | date:'mediumDate' }}</td>
-                          <td>
-                            <div class="campaign-actions">
-                              <button
-                                *ngIf="isAdmin"
-                                type="button"
-                                class="secondary"
-                                (click)="restoreArchivedCampaign(f)"
-                                [disabled]="restoringArchivedFormId === f.id">
-                                {{ restoringArchivedFormId === f.id ? 'Restoring...' : 'Restore' }}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
                 </div>
 
               <!-- DELETED CAMPAIGNS SECTION -->
@@ -766,89 +650,17 @@ import { forkJoin } from 'rxjs';
                     </span>
                 </div>
 
-                <!-- Deleted campaigns table -->
-                <div class="table-responsive" *ngIf="deletedForms.length > 0">
-
-                  <table class="submissions-table campaign-management-table">
-
-                    <thead>
-                      <tr>
-                        <th>Campaign</th>
-                        <th>Brand / Market</th>
-                        <th>Campaign Slug</th>
-                        <th>Deleted Date</th>
-                        <th>Status</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-
-                      <tr *ngFor="let f of deletedForms">
-
-                        <td>
-                          <strong>{{ f.name }}</strong>
-                          <small>{{ f.id }}</small>
-                        </td>
-
-                        <td>
-                          {{ f.brand }} / {{ f.market }}
-                        </td>
-
-                        <td>{{ f.campaignSlug }}</td>
-                        <td>{{ f.deletedAt | date:'medium' }}</td>
-
-                        <td>
-                          <span class="deleted-badge">Deleted</span>
-                        </td>
-                        
-                        <td>
-                          <div class="campaign-actions">
-
-                            <button
-                              *ngIf="isAdmin"
-                              type="button"
-                              class="secondary"
-                              (click)="viewDeletedCampaign(f)"
-                              [disabled]="loadingDeletedDetails">
-                              View Details
-                            </button>
-
-                            <button
-                              *ngIf="isAdmin"
-                              type="button"
-                              class="secondary"
-                              (click)="viewVersionHistory(f)"
-                              [disabled]="loadingVersionHistory">
-                              Version History
-                            </button>
-
-                            <button
-                              *ngIf="isAdmin"
-                              type="button"
-                              class="secondary"
-                              (click)="restoreCampaign(f)"
-                              [disabled]="restoringFormId === f.id">
-                              {{ restoringFormId === f.id ? 'Restoring...' : 'Restore' }}
-                            </button>
-
-                          </div>
-                        </td>
-
-
-                      </tr>
-
-                    </tbody>
-
-                  </table>
-
-                </div>
-
-                <!-- Empty state -->
-                <div class="empty" *ngIf="deletedForms.length === 0">
-                  No deleted campaigns found.
-                </div>
-
+                <!-- Reusable Deleted Campaigns Table -->
+                <app-deleted-campaign-table
+                  [campaigns]="deletedForms"
+                  [restoringFormId]="restoringFormId"
+                  [loadingDeletedDetails]="loadingDeletedDetails"
+                  [loadingVersionHistory]="loadingVersionHistory"
+                  (viewDetails)="viewDeletedCampaign($event)"
+                  (viewVersionHistory)="viewVersionHistory($event)"
+                  (restore)="restoreCampaign($event)">
+                </app-deleted-campaign-table>
+      
 <!-- DELETED CAMPAIGN DETAILS POPUP -->
 <div
   *ngIf="selectedDeletedForm"

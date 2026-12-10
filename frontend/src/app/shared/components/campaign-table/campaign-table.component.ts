@@ -1,20 +1,26 @@
 
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { FormSummary } from '../../../core/models';
 
 @Component({
   selector: 'app-campaign-table',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './campaign-table.component.html',
   styleUrls: ['./campaign-table.component.css']
 })
 export class CampaignTableComponent {
 
-  @Input() campaigns: any[] = [];
-  @Input() section: 'all' | 'published' | 'drafts' = 'all';
+  @Input() campaigns: FormSummary[] = [];
+  @Input() isAdmin = false;
+  @Input() archivingFormId: string | number | null = null;
+  @Input() deletingFormId: string | number | null = null;
 
-  @Output() edit = new EventEmitter<any>();
-  @Output() delete = new EventEmitter<any>();
-  @Output() publish = new EventEmitter<any>();
+  @Output() archive = new EventEmitter<FormSummary>();
+  @Output() delete = new EventEmitter<FormSummary>();
+  @Output() openPublicUrl = new EventEmitter<FormSummary>();
+  @Output() copyPublicUrl = new EventEmitter<FormSummary>();
+
 }

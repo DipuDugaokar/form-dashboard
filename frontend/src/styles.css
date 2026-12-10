@@ -1473,6 +1473,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 
 /* Responsive table scrolling */
 .table-wrap {
+  width: 100%;
   overflow-x: auto;
 }
 
@@ -3196,4 +3197,57 @@ section[ng-reflect-ng-switch-case="preview"] > button.secondary {
   .monthly-trend-column span {
     font-size: 9px;
   }
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.campaign-management-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.campaign-management-table th,
+.campaign-management-table td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid #e8eaf0;
+  white-space: nowrap;
+}
+
+.campaign-management-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  background: #f7f8fa;
+}
+
+.campaign-management-table td {
+  font-size: 14px;
+}
+
+.campaign-management-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #888;
+}
+
+.campaign-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.campaign-actions button,
+.campaign-actions a {
+  white-space: nowrap;
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  color: #888;
 }
