@@ -1,0 +1,102 @@
+
+<div class="table-wrap">
+
+  <table class="campaign-management-table">
+
+    <thead>
+      <tr>
+        <th>CAMPAIGN</th>
+        <th>BRAND / MARKET</th>
+        <th>CAMPAIGN SLUG</th>
+        <th>STATUS</th>
+        <th>LAST UPDATED</th>
+        <th>ACTIONS</th>
+      </tr>
+    </thead>
+
+    <tbody>
+
+      <tr *ngFor="let campaign of campaigns">
+
+        <td>
+          <strong>{{ campaign.name }}</strong>
+          <small>{{ campaign.id }}</small>
+        </td>
+
+        <td>
+          {{ campaign.brand }} / {{ campaign.market }}
+        </td>
+
+        <td>
+          {{ campaign.campaignSlug }}
+        </td>
+
+        <td>
+          <span class="status" [ngClass]="campaign.status">
+            {{ campaign.status }}
+          </span>
+        </td>
+
+        <td>
+          {{ campaign.updatedAt | date:'mediumDate' }}
+        </td>
+
+        <td>
+          <div class="campaign-actions">
+
+            <a [routerLink]="['/admin/forms', campaign.id, 'edit']">
+              Edit
+            </a>
+
+            <a [routerLink]="['/admin/forms', campaign.id, 'preview']">
+              Preview
+            </a>
+
+            <button
+              *ngIf="isAdmin"
+              type="button"
+              class="secondary"
+              (click)="archive.emit(campaign)"
+              [disabled]="archivingFormId === campaign.id">
+              {{ archivingFormId === campaign.id ? 'Archiving...' : 'Archive' }}
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              (click)="openPublicUrl.emit(campaign)"
+              [disabled]="campaign.status !== 'published'">
+              Open Public URL
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              (click)="copyPublicUrl.emit(campaign)"
+              [disabled]="campaign.status !== 'published'">
+              Copy URL
+            </button>
+
+            <button
+              *ngIf="isAdmin"
+              type="button"
+              class="danger"
+              (click)="delete.emit(campaign)"
+              [disabled]="deletingFormId === campaign.id">
+              {{ deletingFormId === campaign.id ? 'Deleting...' : 'Delete' }}
+            </button>
+
+          </div>
+        </td>
+
+      </tr>
+
+    </tbody>
+
+  </table>
+
+  <div class="empty" *ngIf="campaigns.length === 0">
+    No campaigns found. Create your first campaign.
+  </div>
+
+</div>

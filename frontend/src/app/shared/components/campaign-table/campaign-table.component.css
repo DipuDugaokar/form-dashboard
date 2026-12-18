@@ -1,0 +1,76 @@
+
+.campaign-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.campaign-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.campaign-table th,
+.campaign-table td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid #e8eaf0;
+  white-space: nowrap;
+}
+
+.campaign-table th {
+  background: #f7f8fa;
+  color: #555;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.campaign-table td {
+  font-size: 14px;
+  color: #333;
+}
+
+.status-badge {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.status-badge.published {
+  background: #e2f5e9;
+  color: #21834a;
+}
+
+.status-badge.draft {
+  background: #fff3d6;
+  color: #a66a00;
+}
+
+.status-badge.archived {
+  background: #eeeeee;
+  color: #666;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.action-buttons button {
+  padding: 6px 12px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: white;
+  cursor: pointer;
+}
+
+.action-buttons button:hover {
+  background: #f2f4f7;
+}
+
+.empty-state {
+  text-align: center !important;
+  padding: 30px !important;
+  color: #888 !important;
+}

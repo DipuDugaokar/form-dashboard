@@ -1,0 +1,59 @@
+
+<div class="table-wrap">
+
+  <div class="empty-state" *ngIf="campaigns.length === 0">
+    No archived campaigns found.
+  </div>
+
+  <table
+    class="campaign-management-table"
+    *ngIf="campaigns.length > 0">
+
+    <thead>
+      <tr>
+        <th>CAMPAIGN NAME</th>
+        <th>BRAND</th>
+        <th>MARKET</th>
+        <th>STATUS</th>
+        <th>LAST UPDATED</th>
+        <th>ACTION</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr *ngFor="let campaign of campaigns">
+
+        <td>{{ campaign.name }}</td>
+
+        <td>{{ campaign.brand }}</td>
+
+        <td>{{ campaign.market }}</td>
+
+        <td>
+          <span class="status">Archived</span>
+        </td>
+
+        <td>
+          {{ campaign.updatedAt | date:'mediumDate' }}
+        </td>
+
+        <td>
+          <button
+            type="button"
+            class="secondary"
+            (click)="restore.emit(campaign)"
+            [disabled]="restoringFormId === campaign.id">
+
+            {{ restoringFormId === campaign.id
+              ? 'Restoring...'
+              : 'Restore' }}
+
+          </button>
+        </td>
+
+      </tr>
+    </tbody>
+
+  </table>
+
+</div>

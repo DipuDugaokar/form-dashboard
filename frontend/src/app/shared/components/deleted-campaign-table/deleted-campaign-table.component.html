@@ -1,0 +1,84 @@
+
+<div class="table-responsive">
+
+  <table
+    class="submissions-table campaign-management-table"
+    *ngIf="campaigns.length > 0">
+
+    <thead>
+      <tr>
+        <th>Campaign</th>
+        <th>Brand / Market</th>
+        <th>Campaign Slug</th>
+        <th>Deleted Date</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+
+      <tr *ngFor="let f of campaigns">
+
+        <td>
+          <strong>{{ f.name }}</strong>
+          <small>{{ f.id }}</small>
+        </td>
+
+        <td>
+          {{ f.brand }} / {{ f.market }}
+        </td>
+
+        <td>{{ f.campaignSlug }}</td>
+
+        <td>{{ f.deletedAt | date:'medium' }}</td>
+
+        <td>
+          <span class="deleted-badge">Deleted</span>
+        </td>
+
+        <td>
+          <div class="campaign-actions">
+
+            <button
+              type="button"
+              class="secondary"
+              (click)="viewDetails.emit(f)"
+              [disabled]="loadingDeletedDetails">
+              View Details
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              (click)="viewVersionHistory.emit(f)"
+              [disabled]="loadingVersionHistory">
+              Version History
+            </button>
+
+            <button
+              type="button"
+              class="secondary"
+              (click)="restore.emit(f)"
+              [disabled]="restoringFormId === f.id">
+
+              {{ restoringFormId === f.id
+                ? 'Restoring...'
+                : 'Restore' }}
+
+            </button>
+
+          </div>
+        </td>
+
+      </tr>
+
+    </tbody>
+
+  </table>
+
+  <div class="empty" *ngIf="campaigns.length === 0">
+    No deleted campaigns found.
+  </div>
+
+</div>
