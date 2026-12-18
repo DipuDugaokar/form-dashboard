@@ -158,7 +158,7 @@ import { forkJoin } from 'rxjs';
     <!-- LOGIN PAGE -->
     <section class="narrow login-page formflow-login-page">
 
-      <p class="eyebrow">FORMFLOW ADMIN</p>
+      <p class="eyebrow">FORM DASHBOARD ADMIN</p>
       <h1>Welcome back</h1>
 
       <p class="muted">

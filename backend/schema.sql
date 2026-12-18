@@ -1,7 +1,11 @@
 
 USE formflow_db;
 
--- 1. Admin and Editor accounts
+-- =========================================
+-- 1. USERS
+-- Admin and Editor accounts
+-- =========================================
+
 CREATE TABLE IF NOT EXISTS users (
     id CHAR(36) PRIMARY KEY,
     display_name VARCHAR(150) NOT NULL,
@@ -14,7 +18,42 @@ CREATE TABLE IF NOT EXISTS users (
         ON UPDATE CURRENT_TIMESTAMP
 );
 
--- 2. Campaign forms
+
+-- =========================================
+-- 2. BRANDS
+-- Brand master data
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS brands (
+    id CHAR(36) PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- =========================================
+-- 3. MARKETS
+-- Market master data
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS markets (
+    id CHAR(36) PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+
+-- =========================================
+-- 4. FORMS
+-- Campaign form details
+-- =========================================
+
 CREATE TABLE IF NOT EXISTS forms (
     id CHAR(36) PRIMARY KEY,
     name VARCHAR(200) NOT NULL,
@@ -22,11 +61,17 @@ CREATE TABLE IF NOT EXISTS forms (
     market VARCHAR(100) NOT NULL,
     brand_market_slug VARCHAR(160) NOT NULL,
     campaign_slug VARCHAR(160) NOT NULL,
+
     status ENUM('draft', 'published', 'archived')
         NOT NULL DEFAULT 'draft',
+
     draft_version INT UNSIGNED DEFAULT NULL,
     published_version INT UNSIGNED DEFAULT NULL,
+
+    deleted_at TIMESTAMP NULL DEFAULT NULL,
+
     created_by CHAR(36) DEFAULT NULL,
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
@@ -42,7 +87,12 @@ CREATE TABLE IF NOT EXISTS forms (
         ON DELETE SET NULL
 );
 
--- 3. Versioned form definitions
+
+-- =========================================
+-- 5. FORM_VERSIONS
+-- Versioned form definitions
+-- =========================================
+
 CREATE TABLE IF NOT EXISTS form_versions (
     form_id CHAR(36) NOT NULL,
     version_number INT UNSIGNED NOT NULL,
@@ -63,7 +113,12 @@ CREATE TABLE IF NOT EXISTS form_versions (
         ON DELETE SET NULL
 );
 
--- 4. Customer form submissions
+
+-- =========================================
+-- 6. SUBMISSIONS
+-- Customer form submissions
+-- =========================================
+
 CREATE TABLE IF NOT EXISTS submissions (
     id CHAR(36) PRIMARY KEY,
     form_id CHAR(36) NOT NULL,
@@ -81,5 +136,9 @@ CREATE TABLE IF NOT EXISTS submissions (
         ON DELETE RESTRICT
 );
 
--- Verify created tables
+
+-- =========================================
+-- VERIFY DATABASE TABLES
+-- =========================================
+
 SHOW TABLES;
