@@ -208,21 +208,29 @@ import { forkJoin } from 'rxjs';
   <ng-template #dashboardShell>
 
     <div class="app-shell dashboard-layout">
-
+      <!-- MOBILE DRAWER OVERLAY -->
+      <div
+        class="mobile-drawer-overlay"
+        *ngIf="mobileMenuOpen"
+        (click)="closeMobileMenu()">
+      </div>
+      
       <!-- SIDEBAR -->
-      <aside class="sidebar">
+      <aside class="sidebar" [class.mobile-drawer-open]="mobileMenuOpen">
 
-        <a class="brand" routerLink="/admin/dashboard">   
+        <a class="brand" routerLink="/admin/dashboard">
           <span class="brand-mark">F</span>
           <span>Form Dashboard</span>
         </a>
 
+        <!-- DESKTOP NAVIGATION -->
         <nav class="sidebar-nav" aria-label="Main navigation">
 
           <a
             routerLink="/admin/dashboard"
             routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }">
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="closeMobileMenu()">
             <span>▦</span>
             Dashboard
           </a>
@@ -230,28 +238,32 @@ import { forkJoin } from 'rxjs';
           <a
             routerLink="/admin/forms"
             routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }">
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="closeMobileMenu()">
             <span>▤</span>
             Campaigns
           </a>
 
           <a
             routerLink="/admin/forms/new"
-            routerLinkActive="active">
+            routerLinkActive="active"
+            (click)="closeMobileMenu()">
             <span>＋</span>
             Create Campaign
           </a>
 
           <a
             routerLink="/admin/submissions"
-            routerLinkActive="active">
+            routerLinkActive="active"
+            (click)="closeMobileMenu()">
             <span>▣</span>
             Submissions
           </a>
 
           <a
             routerLink="/admin/analytics"
-            routerLinkActive="active">
+            routerLinkActive="active"
+            (click)="closeMobileMenu()">
             <span>▥</span>
             Analytics
           </a>
@@ -259,31 +271,51 @@ import { forkJoin } from 'rxjs';
         </nav>
 
         <div class="sidebar-bottom">
-
+        <div class="sidebar-user">
           <div class="user-avatar">
             {{ user?.displayName?.charAt(0)?.toUpperCase() || 'U' }}
           </div>
 
-          <div class="user-details">
-            <strong>{{ user?.displayName || 'User' }}</strong>
-            <small>{{ user?.role || 'Not logged in' }}</small>
+          <div class="user-info">
+            <div class="user-name">
+              {{ user?.displayName || 'User' }}
+            </div>
+
+            <div class="user-role">
+              {{ user?.role || 'Editor' }}
+            </div>
           </div>
-
-          <button
-            type="button"
-            class="logout-button"
-            (click)="logout()">
-            Logout
-          </button>
-
         </div>
 
+        <button
+          type="button"
+          class="logout-button"
+          (click)="logout()"
+          [disabled]="busy">
+          <span>Logout</span>
+        </button>
+      </div>
+
       </aside>
+
 
       <!-- MAIN CONTENT -->
       <div class="main-area">
 
         <header class="topbar">
+
+          <button
+            type="button"
+            class="mobile-menu-toggle"
+            (click)="toggleMobileMenu()"
+            [attr.aria-expanded]="mobileMenuOpen"
+            [attr.aria-label]="mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'">
+
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
+            <span class="hamburger-line"></span>
+
+          </button>
 
           <div>
             <span class="topbar-label">FORM DASHBOARD / {{ topbarTitle }}</span>
@@ -3023,6 +3055,7 @@ get dashboardArchivedCount(): number {
   submissionEndDate = '';
 
   busy = false;
+  mobileMenuOpen = false;
   error = '';
   message = '';
   deletingFormId: string | null = null;
@@ -3524,6 +3557,15 @@ exportSubmissionsCsv(): void {
   document.body.removeChild(link);
 
   URL.revokeObjectURL(url);
+}
+
+// MOBILE NAVIGATION
+toggleMobileMenu(): void {
+  this.mobileMenuOpen = !this.mobileMenuOpen;
+}
+
+closeMobileMenu(): void {
+  this.mobileMenuOpen = false;
 }
 
 // LOGOUT

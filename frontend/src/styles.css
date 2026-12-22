@@ -140,6 +140,36 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   font-weight: 700;
 }
 
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+}
+
+.user-avatar {
+  flex-shrink: 0;
+}
+
+.user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-name {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.user-role {
+  color: #aab4c6;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
 .main-area {
   flex: 1;
   min-width: 0;
@@ -295,6 +325,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   }
 }
 
+/* Mobile navigation dropdown - hidden on desktop */
+.mobile-nav-dropdown {
+  display: none;
+}
+
 @media (max-width: 700px) {
   .dashboard-layout {
     display: block;
@@ -322,7 +357,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
   }
 
   .sidebar-bottom {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 14px 4px 0;
+    border-top: 1px solid #344057;
   }
 
   .main-area .topbar {
@@ -3125,23 +3166,76 @@ section[ng-reflect-ng-switch-case="preview"] > button.secondary {
     margin-bottom: 14px;
   }
 
-  .sidebar-nav {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    -webkit-overflow-scrolling: touch;
+    .sidebar-nav {
+    display: none;
   }
 
-  .sidebar-nav a {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    padding: 9px 11px;
+  .mobile-nav-dropdown {
+    display: block;
+    width: 100%;
+  }
+
+  .mobile-nav-dropdown details {
+    width: 100%;
+  }
+
+  .mobile-nav-dropdown summary {
+    cursor: pointer;
+    padding: 12px 14px;
+    background: #f1f5f9;
+    border: 1px solid #dbe2ea;
+    border-radius: 8px;
+    font-weight: 600;
+    color: #1e293b;
+    list-style: none;
+  }
+
+  .mobile-nav-dropdown summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-nav-dropdown summary::after {
+    content: "⌄";
+    float: right;
+  }
+
+  .mobile-nav-dropdown details[open] summary::after {
+    content: "⌃";
+  }
+
+  .mobile-nav-dropdown nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+  }
+
+  .mobile-nav-dropdown nav a {
+    display: block;
+    padding: 11px 12px;
+    border-radius: 6px;
+    color: #334155;
+    text-decoration: none;
+  }
+
+  .mobile-nav-dropdown nav a.active {
+    background: #e8efff;
+    color: #3157a4;
+    font-weight: 600;
   }
 
   .sidebar-bottom {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 14px 4px 0;
+    border-top: 1px solid #344057;
   }
 
   .main-area {
@@ -3251,3 +3345,281 @@ section[ng-reflect-ng-switch-case="preview"] > button.secondary {
   text-align: center;
   color: #888;
 }
+
+/* ======================================
+   MOBILE OFF-CANVAS NAVIGATION DRAWER
+   ====================================== */
+
+/* Hidden on desktop */
+.mobile-menu-toggle {
+  display: none;
+}
+
+.mobile-drawer-overlay {
+  display: none;
+}
+
+@media (max-width: 700px) {
+
+  .dashboard-layout {
+    display: block;
+    min-height: 100vh;
+  }
+
+  /* Slide-in sidebar drawer */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: min(280px, 85vw);
+    min-width: 0;
+    max-width: 85vw;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 24px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    z-index: 1001;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.28s ease, visibility 0.28s ease;
+    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.18);
+  }
+
+  .sidebar.mobile-drawer-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .sidebar .brand {
+    margin-bottom: 28px;
+  }
+
+  /* Show the existing five navigation links */
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .sidebar-nav a {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Keep profile and logout at the bottom */
+  .sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: auto;
+    padding: 16px 4px 0;
+    border-top: 1px solid #344057;
+  }
+
+  /* Dark overlay behind the drawer */
+  .mobile-drawer-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 1000;
+  }
+
+  /* Hamburger button */
+  .mobile-menu-toggle {
+    display: inline-flex;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid #dbe2ea;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+  }
+
+  .hamburger-line {
+    display: block;
+    width: 21px;
+    height: 2px;
+    border-radius: 2px;
+    background: #172033;
+  }
+
+  /* Main dashboard occupies the full mobile width */
+  .main-area {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .main-area .topbar {
+    height: auto;
+    min-height: 64px;
+    padding: 14px 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .main-area .container {
+    width: 100%;
+    max-width: none;
+    padding: 20px 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
+
+
+/* ======================================
+   MOBILE OFF-CANVAS NAVIGATION DRAWER
+   ====================================== */
+
+/* Hidden on desktop */
+.mobile-menu-toggle {
+  display: none;
+}
+
+.mobile-drawer-overlay {
+  display: none;
+}
+
+@media (max-width: 700px) {
+
+  .dashboard-layout {
+    display: block;
+    min-height: 100vh;
+  }
+
+  /* Slide-in sidebar drawer */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: min(280px, 85vw);
+    min-width: 0;
+    max-width: 85vw;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 24px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    z-index: 1001;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.28s ease, visibility 0.28s ease;
+    box-shadow: 8px 0 30px rgba(0, 0, 0, 0.18);
+  }
+
+  .sidebar.mobile-drawer-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .sidebar .brand {
+    margin-bottom: 28px;
+  }
+
+  /* Show the existing five navigation links */
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .sidebar-nav a {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Keep profile and logout at the bottom */
+  .sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: auto;
+    padding: 16px 4px 0;
+    border-top: 1px solid #344057;
+  }
+
+  /* Dark overlay behind the drawer */
+  .mobile-drawer-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 1000;
+  }
+
+  /* Hamburger button */
+  .mobile-menu-toggle {
+    display: inline-flex;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid #dbe2ea;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+  }
+
+  .hamburger-line {
+    display: block;
+    width: 21px;
+    height: 2px;
+    border-radius: 2px;
+    background: #172033;
+  }
+
+  /* Main dashboard occupies the full mobile width */
+  .main-area {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .main-area .topbar {
+    height: auto;
+    min-height: 64px;
+    padding: 14px 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .main-area .container {
+    width: 100%;
+    max-width: none;
+    padding: 20px 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}
+
