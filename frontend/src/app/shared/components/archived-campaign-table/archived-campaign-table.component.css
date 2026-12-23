@@ -1,4 +1,6 @@
 
+/* Common table layout */
+
 .table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -6,7 +8,9 @@
 
 .campaign-management-table {
   width: 100%;
+  min-width: 1100px;
   border-collapse: collapse;
+  background: #ffffff;
 }
 
 .campaign-management-table th,
@@ -15,30 +19,113 @@
   text-align: left;
   border-bottom: 1px solid #e8eaf0;
   white-space: nowrap;
+  vertical-align: middle;
 }
 
 .campaign-management-table th {
-  font-size: 12px;
-  font-weight: 600;
-  color: #555;
+  height: 46px;
   background: #f7f8fa;
+  color: #555;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .campaign-management-table td {
+  height: 58px;
+  color: #333;
   font-size: 14px;
 }
+
+/* Campaign name and ID */
+
+.campaign-management-table td strong {
+  display: block;
+  font-weight: 600;
+}
+
+.campaign-management-table td small {
+  display: block;
+  margin-top: 4px;
+  color: #888;
+  font-size: 12px;
+}
+
+/* Status badges */
 
 .status {
   display: inline-block;
   padding: 5px 10px;
-  border-radius: 12px;
-  background: #f0f0f0;
-  color: #555;
+  border-radius: 20px;
   font-size: 12px;
+  font-weight: 600;
+  background: #eeeeee;
+  color: #666;
 }
 
+.status.published {
+  background: #e2f5e9;
+  color: #21834a;
+}
+
+.status.draft {
+  background: #fff3d6;
+  color: #a66a00;
+}
+
+.status.archived {
+  background: #eeeeee;
+  color: #666;
+}
+
+.status.deleted {
+  background: #fde8e8;
+  color: #b42318;
+}
+
+/* Action buttons and links */
+
+.campaign-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.campaign-actions button,
+.campaign-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #333;
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.campaign-actions button:hover,
+.campaign-actions a:hover {
+  background: #f2f4f7;
+}
+
+.campaign-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.campaign-actions button.danger {
+  color: #c62828;
+  border-color: #e5bcbc;
+}
+
+/* Empty state */
+
 .empty-state {
-  padding: 24px;
-  text-align: center;
-  color: #888;
+  padding: 30px !important;
+  text-align: center !important;
+  color: #888 !important;
+  font-size: 14px;
 }

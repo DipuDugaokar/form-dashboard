@@ -3,7 +3,11 @@ const { randomUUID } = require('crypto');
 const path = require('path');
 const multer = require('multer');
 const db = require('../config/db');
-const { requireAuth, requireAdmin } = require('../middleware/auth.middleware');
+const {
+  requireAuth,
+  requireAdmin,
+  requireEditorOrAdmin
+} = require('../middleware/auth.middleware');
 const router = express.Router();
 // Campaign banner upload configuration
 const bannerStorage = multer.diskStorage({
@@ -208,7 +212,7 @@ router.get('/deleted', requireAdmin, async (req, res) => {
 
 // GET /api/forms/submissions
 // Retrieve submissions from all campaigns, including soft-deleted campaigns.
-router.get('/submissions', requireAdmin, async (req, res) => {
+router.get('/submissions', requireAuth, requireEditorOrAdmin, async (req, res) => {
   console.log('ALL SUBMISSIONS ROUTE HIT');
   try {
     const [rows] = await db.query(`

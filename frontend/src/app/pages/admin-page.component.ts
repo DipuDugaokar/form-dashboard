@@ -6,6 +6,7 @@ import { ArchivedCampaignTableComponent } from
 import { DeletedCampaignTableComponent } from
 '../shared/components/deleted-campaign-table/deleted-campaign-table.component';
 import { Component, OnInit, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import {
   AbstractControl,
@@ -281,9 +282,10 @@ import { forkJoin } from 'rxjs';
               {{ user?.displayName || 'User' }}
             </div>
 
+            <!-- Double user name display removed to avoid redundancy with the avatar
             <div class="user-role">
               {{ user?.role || 'Editor' }}
-            </div>
+            </div> -->
           </div>
         </div>
 
@@ -324,7 +326,6 @@ import { forkJoin } from 'rxjs';
           <div class="topbar-right">
             <span class="session">
               {{ user?.displayName || 'No active session' }}
-              <span *ngIf="user"> · {{ user.role }}</span>
             </span>
           </div>
 
@@ -1768,7 +1769,6 @@ import { forkJoin } from 'rxjs';
 <!-- ANALYTICS PAGE -->
 <section class="analytics-page" *ngSwitchCase="'analytics'">
 
-  <p class="eyebrow">PERFORMANCE</p>
   <h1>Analytics Dashboard</h1>
   <p class="muted">
     Overview of campaign and submission performance.
@@ -2085,6 +2085,15 @@ import { forkJoin } from 'rxjs';
   <p class="muted">
     View all responses received from your campaign forms.
   </p>
+
+  <!-- EDITOR ACCESS INFORMATION -->
+  <div class="editor-info-message" *ngIf="!isAdmin">
+    <span class="editor-info-icon">ⓘ</span>
+    <span>
+      You have read-only access to submissions. You can view and review
+      submitted entries. Administrative access is restricted to Admin users.
+    </span>
+  </div>
 
   <!-- Total submissions -->
     <!-- SUBMISSION SEARCH AND FILTERS -->
@@ -2808,7 +2817,7 @@ export class AdminPageComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
-
+  private readonly titleService = inject(Title);
   private readonly storageKey = 'formflow_campaigns';
 
   page = 'forms';
@@ -4893,11 +4902,13 @@ getPublicFieldError(field: FormField): string {
   return 'Please enter a valid value.';
   }
 
-  // LOAD PUBLIC FORM FROM BACKEND
+// LOAD PUBLIC FORM FROM BACKEND
 
-  
 loadPublicForm(): void {
   const p = this.route.snapshot.paramMap;
+
+  // Default title while public form is loading
+  this.titleService.setTitle('Form Dashboard');
 
   this.api.publicForm(
     p.get('brandMarketSlug') || '',
@@ -4907,6 +4918,11 @@ loadPublicForm(): void {
     next: response => {
       this.publicForm = response.form;
 
+      // Set browser tab title dynamically
+      this.titleService.setTitle(
+        this.publicForm.definition?.heading || 'Form Dashboard'
+      );
+
       this.buildPublicFormGroup(
         response.form.definition?.fields || this.publicFields
       );
@@ -4915,6 +4931,8 @@ loadPublicForm(): void {
     },
 
     error: err => {
+      this.titleService.setTitle('Form Dashboard');
+
       this.buildPublicFormGroup(this.publicFields);
       this.error = this.apiMessage(err);
     }
@@ -4922,8 +4940,7 @@ loadPublicForm(): void {
   });
 }
 
-
-  // SUBMIT PUBLIC FORM
+// SUBMIT PUBLIC FORM
 
   submitPublic(): void {
 

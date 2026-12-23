@@ -3623,3 +3623,23 @@ section[ng-reflect-ng-switch-case="preview"] > button.secondary {
   }
 }
 
+/* EDITOR SUBMISSIONS INFORMATION */
+.editor-info-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 16px;
+  margin: 18px 0;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  color: #1e40af;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.editor-info-icon {
+  font-size: 17px;
+  font-weight: 600;
+  flex-shrink: 0;
+}

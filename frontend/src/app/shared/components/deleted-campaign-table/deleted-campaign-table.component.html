@@ -1,45 +1,37 @@
 
-<div class="table-responsive">
-
-  <table
-    class="submissions-table campaign-management-table"
-    *ngIf="campaigns.length > 0">
-
+<div class="table-wrap">
+  <table class="campaign-management-table">
     <thead>
       <tr>
-        <th>Campaign</th>
-        <th>Brand / Market</th>
-        <th>Campaign Slug</th>
-        <th>Deleted Date</th>
-        <th>Status</th>
-        <th>Actions</th>
+        <th>CAMPAIGN NAME</th>
+        <th>BRAND / MARKET</th>
+        <th>CAMPAIGN SLUG</th>
+        <th>STATUS</th>
+        <th>LAST UPDATED</th>
+        <th>LAST DELETED</th>
+        <th>ACTIONS</th>
       </tr>
     </thead>
 
     <tbody>
-
       <tr *ngFor="let f of campaigns">
-
         <td>
           <strong>{{ f.name }}</strong>
           <small>{{ f.id }}</small>
         </td>
 
-        <td>
-          {{ f.brand }} / {{ f.market }}
-        </td>
-
+        <td>{{ f.brand }} / {{ f.market }}</td>
         <td>{{ f.campaignSlug }}</td>
 
+        <td>
+          <span class="status deleted">Deleted</span>
+        </td>
+
+        <td>{{ f.updatedAt | date:'medium' }}</td>
         <td>{{ f.deletedAt | date:'medium' }}</td>
 
         <td>
-          <span class="deleted-badge">Deleted</span>
-        </td>
-
-        <td>
           <div class="campaign-actions">
-
             <button
               type="button"
               class="secondary"
@@ -61,24 +53,15 @@
               class="secondary"
               (click)="restore.emit(f)"
               [disabled]="restoringFormId === f.id">
-
-              {{ restoringFormId === f.id
-                ? 'Restoring...'
-                : 'Restore' }}
-
+              {{ restoringFormId === f.id ? 'Restoring...' : 'Restore' }}
             </button>
-
           </div>
         </td>
-
       </tr>
-
     </tbody>
-
   </table>
 
-  <div class="empty" *ngIf="campaigns.length === 0">
+  <div class="empty-state" *ngIf="campaigns.length === 0">
     No deleted campaigns found.
   </div>
-
 </div>

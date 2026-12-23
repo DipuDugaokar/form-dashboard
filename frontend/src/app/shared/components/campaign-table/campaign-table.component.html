@@ -1,11 +1,9 @@
 
 <div class="table-wrap">
-
   <table class="campaign-management-table">
-
     <thead>
       <tr>
-        <th>CAMPAIGN</th>
+        <th>CAMPAIGN NAME</th>
         <th>BRAND / MARKET</th>
         <th>CAMPAIGN SLUG</th>
         <th>STATUS</th>
@@ -15,21 +13,14 @@
     </thead>
 
     <tbody>
-
       <tr *ngFor="let campaign of campaigns">
-
         <td>
           <strong>{{ campaign.name }}</strong>
           <small>{{ campaign.id }}</small>
         </td>
 
-        <td>
-          {{ campaign.brand }} / {{ campaign.market }}
-        </td>
-
-        <td>
-          {{ campaign.campaignSlug }}
-        </td>
+        <td>{{ campaign.brand }} / {{ campaign.market }}</td>
+        <td>{{ campaign.campaignSlug }}</td>
 
         <td>
           <span class="status" [ngClass]="campaign.status">
@@ -37,13 +28,10 @@
           </span>
         </td>
 
-        <td>
-          {{ campaign.updatedAt | date:'mediumDate' }}
-        </td>
+        <td>{{ campaign.updatedAt | date:'medium' }}</td>
 
         <td>
           <div class="campaign-actions">
-
             <a [routerLink]="['/admin/forms', campaign.id, 'edit']">
               Edit
             </a>
@@ -85,18 +73,13 @@
               [disabled]="deletingFormId === campaign.id">
               {{ deletingFormId === campaign.id ? 'Deleting...' : 'Delete' }}
             </button>
-
           </div>
         </td>
-
       </tr>
-
     </tbody>
-
   </table>
 
-  <div class="empty" *ngIf="campaigns.length === 0">
+  <div class="empty-state" *ngIf="campaigns.length === 0">
     No campaigns found. Create your first campaign.
   </div>
-
 </div>
